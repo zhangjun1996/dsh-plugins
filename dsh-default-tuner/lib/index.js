@@ -194,7 +194,7 @@ function describeLiveSessions(ctx) {
   const reader = sessionTitle !== undefined && typeof sessionTitle.get === 'function' ? sessionTitle : undefined
   const inputLimit = readTitleInputLimit(ctx)
   const all = sessions.list().map((session) => {
-    const bytes = readSessionInputBytes(ctx, session)
+    const bytes = readSessionInputBytes(session)
     return describeSessionEntry(session, reader?.get(session), bytes === undefined ? null : { bytes, limit: inputLimit })
   })
   const summary = summarizeSessions(all)
@@ -221,14 +221,23 @@ function readTitleInputLimit(ctx) {
 
 /**
  * 读一个会话首条用户消息的"框架后字节数"。
- * 用官方 `titleInput` 投影拿到首条消息，再按官方 `frameMessages()` 的同一算法计算，
- * 这样预检口径与 provider 的 `inputBytes > maxInputBytes` 检查完全一致。
+ * 0.3.0 起 Session 状态由 `ctx.sessionData` 持有，经 `session.readonlyView().getState('titleInput')`
+ * 读取（投影注册表的 `stateOf(session, key)` 已弃用，只做兼容垫片）；再按官方 `frameMessages()`
+ * 的同一算法计算，这样预检口径与 provider 的 `inputBytes > maxInputBytes` 检查完全一致。
  */
-function readSessionInputBytes(ctx, session) {
-  const projections = ctx.get('sessionProjections')
-  if (projections === undefined || typeof projections.stateOf !== 'function') return undefined
-  const state = projections.stateOf(session, 'titleInput')
-  const first = state?.first
+export function readSessionInputBytes(session) {
+  let entry
+  try {
+    const view = session !== null && typeof session === 'object' && typeof session.readonlyView === 'function'
+      ? session.readonlyView()
+      : undefined
+    if (view === undefined || view === null || typeof view.getState !== 'function') return undefined
+    entry = view.getState('titleInput')
+  } catch {
+    return undefined
+  }
+  if (entry === undefined || entry === null || entry.meta?.error === true) return undefined
+  const first = entry.value?.first
   if (first === undefined || first === null || typeof first.text !== 'string') return undefined
   return titleInputBytes(first.seq, first.text)
 }
@@ -286,7 +295,7 @@ async function retitleSession(ctx, sessionId, raiseLimit = false) {
   if (session === undefined) {
     throw new OverrideError('session-not-live', '该会话不在当前进程的活跃列表里；标题只能在会话打开时重算。', 404)
   }
-  const inputBytes = readSessionInputBytes(ctx, session)
+  const inputBytes = readSessionInputBytes(session)
   const inputLimit = readTitleInputLimit(ctx)
   const overLimit = typeof inputBytes === 'number' && typeof inputLimit === 'number' && inputBytes > inputLimit
   let raisedLimit
@@ -513,16 +522,16 @@ function registerRoutes(ctx) {
  * 与 `package.json#dshCompatibility.range` / `engines.dsh` / `install.sh` 的
  * `DSH_COMPATIBILITY_RANGE` **同源**，改一处必须四处一起改。
  */
-export const DSH_COMPATIBILITY_RANGE = '>=0.2.3-alpha.2 <0.2.4'
+export const DSH_COMPATIBILITY_RANGE = '>=0.3.0-alpha.1 <0.3.1'
 
 /** 发布线本体；兼容线只覆盖这一个 patch 系列。 */
-export const DSH_RELEASE_LINE = '0.2.3'
+export const DSH_RELEASE_LINE = '0.3.0'
 
 /**
- * 兼容线下界（`0.2.3-alpha.2`）：同线内更低 channel 或更小序列号的 prerelease
+ * 兼容线下界（`0.3.0-alpha.1`）：同线内更低 channel 或更小序列号的 prerelease
  * 都低于下界，判为不支持。跨线时改这三个常量即可，判定逻辑不用动。
  */
-export const DSH_RELEASE_FLOOR = { channel: 'alpha', sequence: 2 }
+export const DSH_RELEASE_FLOOR = { channel: 'alpha', sequence: 1 }
 
 /** prerelease channel 的先后顺序；下标即优先级。 */
 const PRERELEASE_CHANNELS = ['alpha', 'beta', 'rc']
@@ -531,7 +540,7 @@ const PRERELEASE_CHANNELS = ['alpha', 'beta', 'rc']
  * 逐版本核对清单，与 `package.json#dshCompatibility.verifiedVersions` 和
  * `install.sh` 的 `DSH_VERIFIED_VERSIONS` 同源。
  */
-export const VERIFIED_DSH_VERSIONS = ['0.2.3-alpha.2', '0.2.3-alpha.3']
+export const VERIFIED_DSH_VERSIONS = ['0.3.0-rc.1']
 
 /**
  * 判定 DSH 版本是否落在兼容线内。
@@ -673,4 +682,3 @@ export async function apply(ctx) {
 }
 
 export const name = PLUGIN_NAME
-

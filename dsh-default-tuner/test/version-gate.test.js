@@ -49,17 +49,17 @@ function createFakeCtx() {
  * 「更小的 alpha 序号必须挡住」是这一轮下界换 channel 后新增的两条判据。
  */
 const VERSION_MATRIX = [
-  { version: '0.2.3-alpha.2', supported: true, verified: true },
-  { version: '0.2.3-alpha.2+build.1', supported: true, verified: true, normalized: '0.2.3-alpha.2' },
-  { version: '0.2.3-alpha.3', supported: true, verified: true },
-  { version: '0.2.3-alpha.4', supported: true, verified: false },
-  { version: '0.2.3-beta.1', supported: true, verified: false },
-  { version: '0.2.3-rc.1', supported: true, verified: false },
-  { version: '0.2.3', supported: true, verified: false },
-  { version: '0.2.3-alpha.1', supported: false, verified: false },
+  { version: '0.3.0-rc.1', supported: true, verified: true },
+  { version: '0.3.0-rc.1+build.1', supported: true, verified: true, normalized: '0.3.0-rc.1' },
+  { version: '0.3.0-alpha.1', supported: true, verified: false },
+  { version: '0.3.0-alpha.2', supported: true, verified: false },
+  { version: '0.3.0-beta.1', supported: true, verified: false },
+  { version: '0.3.0-rc.2', supported: true, verified: false },
+  { version: '0.3.0', supported: true, verified: false },
+  { version: '0.3.0-alpha.0', supported: false, verified: false },
   { version: '0.2.2-rc.5', supported: false, verified: false },
   { version: '0.2.2', supported: false, verified: false },
-  { version: '0.2.4-alpha.1', supported: false, verified: false },
+  { version: '0.3.1-alpha.1', supported: false, verified: false },
   { version: '0.2.4', supported: false, verified: false },
   { version: undefined, supported: false, verified: false },
   { version: '', supported: false, verified: false }
@@ -108,8 +108,14 @@ test('判定逻辑从发布线 + 下界派生：range 反推回来必须与常�
   }
   assert.deepEqual(classifyDshVersion(floor), {
     supported: true,
-    verified: true,
+    verified: false,
     normalized: floor
+  })
+  const firstVerified = VERIFIED_DSH_VERSIONS[0]
+  assert.deepEqual(classifyDshVersion(firstVerified), {
+    supported: true,
+    verified: true,
+    normalized: firstVerified
   })
 })
 
@@ -143,7 +149,7 @@ test('范围内已核对版本：装配且不告警', async () => {
 })
 
 test('范围内未核对版本：继续运行但必须告警（能力探测仍是权威判定）', async () => {
-  for (const version of ['0.2.3', '0.2.3-alpha.4']) {
+  for (const version of ['0.3.0', '0.3.0-alpha.2']) {
     const { ctx, state } = createFakeCtx()
     await applyForVersion(ctx, version)
     assert.deepEqual(state.injected, [['configEditor', 'webServer']], `${version}：同线未核对版本必须继续运行`)
@@ -187,8 +193,8 @@ test('readDshPackage：从 CLI 入口向上 4 层内命中包根，找不到就�
 })
 
 test('DSH_COMPATIBILITY_RANGE / 清单常量与声明的一致（四处同源的第一处）', () => {
-  assert.equal(DSH_COMPATIBILITY_RANGE, '>=0.2.3-alpha.2 <0.2.4')
-  assert.equal(DSH_RELEASE_LINE, '0.2.3')
-  assert.deepEqual(DSH_RELEASE_FLOOR, { channel: 'alpha', sequence: 2 })
-  assert.deepEqual(VERIFIED_DSH_VERSIONS, ['0.2.3-alpha.2', '0.2.3-alpha.3'])
+  assert.equal(DSH_COMPATIBILITY_RANGE, '>=0.3.0-alpha.1 <0.3.1')
+  assert.equal(DSH_RELEASE_LINE, '0.3.0')
+  assert.deepEqual(DSH_RELEASE_FLOOR, { channel: 'alpha', sequence: 1 })
+  assert.deepEqual(VERIFIED_DSH_VERSIONS, ['0.3.0-rc.1'])
 })

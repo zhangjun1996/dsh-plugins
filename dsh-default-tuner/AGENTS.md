@@ -15,11 +15,11 @@
 
 ## 兼容发布线与版本门（2026-10-01 补，2026-10-10 跨到 0.2.1，2026-10-29 跨到 0.2.2，2026-11-26 跨到 0.2.3）
 
-兼容线 `>=0.2.3-alpha.2 <0.2.4`，逐版本核对清单 `0.2.3-alpha.2 0.2.3-alpha.3`（0.2.2 线的逐包证据见 [`docs/compat-log.md`](../docs/compat-log.md) 的 M1 轮次，本轮见 N2）。
+兼容线 `>=0.3.0-alpha.1 <0.3.1`，逐版本核对清单 `0.3.0-rc.1`（0.2.2 线的逐包证据见 [`docs/compat-log.md`](../docs/compat-log.md) 的 M1 轮次，本轮见 N2）。
 
 **声明必须四处同源**：`package.json#dshCompatibility.range`（+ `engines.dsh`）⟷ `lib/index.js` 的 `DSH_COMPATIBILITY_RANGE` / `VERIFIED_DSH_VERSIONS`（发布线与下界从 `DSH_RELEASE_LINE` / `DSH_RELEASE_FLOOR` / `PRERELEASE_CHANNELS` 派生）⟷ `install.sh` 的五个常量 `DSH_COMPATIBILITY_RANGE` / `DSH_VERIFIED_VERSIONS` / `DSH_RELEASE_LINE` / `DSH_RELEASE_FLOOR_CHANNEL` / `DSH_RELEASE_FLOOR_SEQUENCE`（**多版本用空格分隔**，脚本按词分割消费）+ 一份等价的 `prerelease_rank()` ⟷ 本文件与 `README.md` 的兼容段。`test/manifest.test.js` 的「四处同源」用例按行解析这些赋值逐字比对（并且把 range 反推回发布线与下界），加版本时必须四边一起改。
 
-**跨线只改常量，判定逻辑不动**：`classifyDshVersion()` 从发布线 + 下界派生，五个常量都是普通字面量（**不要 `Object.freeze`、不要 `Set`**，形状与 8 个已跨线插件一致）。同线内的 prerelease 必须靠 **channel 优先级比较**挡住——旧写法 `channel !== 'alpha' || seq >= N` 只能表达"下界是 alpha"，换成 rc 后会静默放行 `0.2.0-alpha.9`。2026-10-10 下界从 `rc.2` 换成 `alpha.2` 后这个比较方向反过来，**两条判据都要在矩阵里有档**：`0.2.3-beta.1`/`0.2.3-rc.1` 必须放行、`0.2.3-alpha.1` 必须挡住。
+**跨线只改常量，判定逻辑不动**：`classifyDshVersion()` 从发布线 + 下界派生，五个常量都是普通字面量（**不要 `Object.freeze`、不要 `Set`**，形状与 8 个已跨线插件一致）。同线内的 prerelease 必须靠 **channel 优先级比较**挡住——旧写法 `channel !== 'alpha' || seq >= N` 只能表达"下界是 alpha"，换成 rc 后会静默放行 `0.2.0-alpha.9`。2026-10-10 下界从 `rc.2` 换成 `alpha.2` 后这个比较方向反过来，**两条判据都要在矩阵里有档**：`0.3.0-beta.1`/`0.3.0-rc.2` 必须放行、`0.3.0-alpha.0` 必须挡住。
 
 **范围外必须 inert**：`applyForEntry()` 从 DSH CLI 入口 realpath 后向上 ≤4 层定位 `@deepseek-ai/dsh/package.json` 读真实版本，`applyForVersion()` 判定超出范围就只打一条 error 日志并返回——不注册路由、不读 profile、不写任何文件。线内未逐条核对的版本继续运行但打 warn（能力探测仍是权威判定）。
 
@@ -39,6 +39,10 @@
 逐版本逐包核对记录（`0.1.7-rc.2` 起 4 轮，含两次发布的完整流水账与注入缺陷验证）见 [`docs/compat-log.md`](../docs/compat-log.md)。
 
 **0.2.2 跨线的一条新事实（2026-10-29，M1）**：`dsh-session-title` 把 `titleInput` 投影改成 `Service.init` 里 await 注册并保留 handle，`sessionProjections.stateOf(session, key)` 被标 deprecated（legacy 路径仍保留、0.2.2 隔离宿主实测可用）。本插件 `readTitleInputState()` 仍走旧路径；若未来官方移除 legacy 路径，应改读 `ctx.sessionTitle` 的域服务或自己保存注册 handle。其余契约（`configEditor`、`refresh()`、目标条目字段与默认值）逐项复核后全部成立，业务代码一行未改。
+
+**`0.3.0-rc.1`（2026-12-14，跨发布线）**：兼容线换成 `>=0.3.0-alpha.1 <0.3.1`，逐版本核对 `0.3.0-rc.1`。逐包比对：`dsh-config-editor` 新增「按 home patch 目标写入」，`configuration()`/`edit()` 签名不变；本机 home patch 只 insert 一条 `mcp-client`、没有覆盖本插件管理的条目，写入目标仍是 profile patch（隔离宿主 `documentPath` 实测）；`dsh-session-title.get()` 改读新的 host-only `titleSnapshot` 投影、`refresh()` 未变，`titleInput` 投影键、`maxInputBytes` 与超限报错文本逐字未变；`dsh-base` 的 8 个目标默认值未漂移。业务代码未改。单测 55/55、`publish:check` 通过；隔离宿主 `/status` 200（`available:true`）、分区渲染正常。**未覆盖**：真机写入 profile 补丁（本轮不写用户 profile）。
+
+**`0.3.0-rc.1` 补记（2026-12-15：迁离已弃用的 `sessionProjections.stateOf`）**：0.3.0 把注册的 Session 状态从投影注册表迁入 `ctx.sessionData`（升级指南 `v0.2.3-alpha.4/session-state-map`）；`SessionProjectionRegistry.stateOf(session, key)` 只剩兼容垫片，内部读 `session.readonlyView().getState(key)`（同一个状态单元，没有重复计算），按 key 每个注册表只打一次 deprecation 警告。已把 `readSessionInputBytes` 改为直接读 `session.readonlyView().getState('titleInput')`：`entry.meta.error` / 视图抛错 / key 未注册一律 fail closed 返回 `undefined`，不再依赖 `sessionProjections`；函数改为导出以便单测，`test/retitle.test.js` 新增 2 条（读键、字节口径、空/fail-closed）。单测 57/57。隔离拷贝真实数据宿主探针实测：活会话 `readonlyView().getState('titleInput')` 返回 `meta.stateVersion=3、registered=true`，迁移后的 `readSessionInputBytes` 在无首条消息的会话上返回 `null` 且不抛错、宿主日志 0 条 deprecation 警告。
 
 **`0.2.3-alpha.2`（2026-11-26，跨发布线）**：兼容线换成 `>=0.2.3-alpha.2 <0.2.4`，逐版本核对 `0.2.3-alpha.2`。契约复核：`dsh-config-editor` 的 `configuration()` / `edit()` 仍在（`lib/index.js:38/68`）；`dsh-session-title` 的 `get()` / `refresh()` 仍在；`dsh-session-title-first-prompt-llm` 与 `dsh-base` 的 8 个目标默认值未漂移（4096/4096/60000/5/10/5/40/80）；`dsh-settings.configure()` 未变。**路由适配**：0.2.3 删除 `connection.requestRejection()`，两个路由改为显式 `auth: 'required'` 且不再注入 `connection`，鉴权由壳层在 handler 前完成；插件保留同源 + 固定头 + CSRF。单测 54/54、打包 8 文件全过；隔离宿主的写入/恢复与分区渲染列入交接清单。
 

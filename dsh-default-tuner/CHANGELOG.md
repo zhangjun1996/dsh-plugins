@@ -1,5 +1,12 @@
 # 变更记录
 
+## [0.6.0] - 2026-12-15
+
+### 变更
+
+- **跨到 `0.3.0` 发布线**：兼容线从 `>=0.2.3-alpha.2 <0.2.4` 整体换成 `>=0.3.0-alpha.1 <0.3.1`，逐版本核对 `0.3.0-rc.1`。
+- **迁离已弃用的 `sessionProjections.stateOf(session, 'titleInput')`**：0.3.0 把 Session 状态迁入 `ctx.sessionData`，改读 `session.readonlyView().getState('titleInput')`，对 stopped / 缺失 / 抛错 fail closed；补 2 条单测（57/57）。其余契约（`configEditor`、`sessionTitle.get/refresh`、8 个官方默认值）未变。
+
 ## [0.5.0] - 2026-11-26
 
 ### 变更
