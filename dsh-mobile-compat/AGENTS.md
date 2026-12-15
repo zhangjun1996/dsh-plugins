@@ -1,5 +1,7 @@
 # dsh-mobile-compat 技术说明
 
+> **已弃用（2026-12-15）**：官方 DSH 自 0.2.2 起已自带移动端适配，本插件停在 `>=0.2.0-rc.2 <0.2.1` 线，不再维护；后续的更新、兼容性核对、发布与批量安装/卸载都默认跳过它，除非用户明确要求更新。目录保留作历史记录。
+
 ## 边界
 
 Client 主导、Host 只提供运行版本状态接口、外壳级且版本锁定的 DSH Web 兼容插件。不能修改 DSH 源码、Session、Workspace、Settings 数据或 boot manifest，也不能替换 root、main、rightbar、sidebar 或 settings Slot occupant。

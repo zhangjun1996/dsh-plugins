@@ -10,6 +10,7 @@
 
 | 轮次 | 版本 | 结论 |
 |---|---|---|
+| V6（2026-12-15，弃用） | 不涉及版本 | 用户要求把 `dsh-mobile-compat` 也弃用：官方 DSH 已自带移动端适配，停更、不发布；`dsh-mcp-workbench` 与 `dsh-mobile-compat` 列入默认跳过名单（更新/兼容性核对/发版），`install-all.sh` / `uninstall-all.sh` 用 `DEPRECATED_PLUGINS` 跳过二者并在汇总里报跳过数；README/AGENTS/CHANGELOG 与根 `AGENTS.md` 规则同步。 |
 | V5（2026-12-15，发布） | `0.3.0-rc.1` | 8 个插件按跨线 minor 发布到 0.3.0 线（auto-load-history 0.7.0 / chat-archive-manager 0.7.0 / default-tuner 0.6.0 / default-workspace 0.6.0 / extra-context 0.8.0 / local-plugin-manager 0.8.0 / sticky-user-bubble 0.8.0 / workspace-running-indicator 0.3.0）；逐包核对 registry 版本、SLSA provenance、GitHub Release 与 tag 命名空间通过。`dsh-mcp-workbench` 因官方 `dsh-client-ui-connectors` 内置 MCP 管理而弃用（不发布、已从本机 profile 移除）。 |
 | V4（2026-12-15，收尾） | `0.3.0-rc.1`（重启后） | 真实宿主复核：9 个插件行全 `active`、6 条 status 路由 200、启动图 114 条含 9 个包。`sessionProjections.stateOf(session,'titleInput')` 弃用原因查清（状态迁 `ctx.sessionData`，旧方法为同一状态单元的兼容垫片）；`dsh-default-tuner` 改读 `session.readonlyView().getState('titleInput')` 并补 2 条单测（57/57）。今天 10:00 定时任务未读提醒缺失查明：turn 于 10:00:39 结束在**旧门** Host（插件当时 skipped），10:53 重启后 `SessionStatusService` 的内存 reading 记录清空 → `completionUnread=false`；隔离真实数据探针 `mark(unread)` 后收起工作区出现 `data-dsh-workspace-state="done"`、展开会话行 `data-state="done"`，非插件冲突。**未提交、未发版** |
 | V3（2026-12-14，跨线） | `0.2.3-alpha.4 → 0.3.0-rc.1` | 9 个已装插件整体换到 `>=0.3.0-alpha.1 <0.3.1`。逐包规范化 diff（374 个共享包，364 个有差异）+ 升级指南两节复核后，**所有插件的业务代码零改动**：会话分页 API、`config-editor`、`settings`、`session-title`、JSONL 持久化、`AgentRegistry`/`detachEntered`、`mcp-manager`、聊天/会话面板 DOM 标记与 `--dsh-chat-flow-gap` 全部仍在。只改版本门（range/发布线/下界/验证清单四处同源 + 测试断言）、LPM 的 `dsh-atomic-write` 依赖升线与文档。离线网 9 包全绿（40/82/55/19/81/48/47/34/26），图标 234 个无漂移、四个导航图标六项全过；隔离宿主启动图 114 条含全部 9 个插件、combo bundle 全 200、6 条 status 路由全 200（归档三能力 `true`）、GUI 28/28、0 控制台报错。**未提交、未发版** |
@@ -155,6 +156,13 @@
 
 **`dsh-mcp-workbench` 弃用**：0.3.0 的官方 `@deepseek-ai/dsh-client-ui-connectors`（插件页「连接器」标签，web profile 已启用）已内置自定义 MCP 服务器管理：列出组合内所有 MCP 行、增删改、启停、测试连接（`probe`）、`${credential:...}` 凭据、OAuth 账号、从 Codex / Claude Code 导入——覆盖本插件的核心功能（本插件仅多"手动重启"等少量差异）。处理：不再发布 0.3.0 线版本（registry 停在 0.3.0，仍是旧线门，不会匹配 0.3.0）；仓库内 README/AGENTS/CHANGELOG 标注弃用；根 AGENTS 索引标弃用；`install-all.sh` 跳过它；已用 `dsh plugin --profile web remove dsh-mcp-workbench` 从本机 profile 移除（需重启 `dsh web` 生效）。
 
+## V6：弃用 `dsh-mobile-compat`，两个弃用插件移出默认流程（2026-12-15）
+
+- **用户要求**：把 `dsh-mobile-compat` 也弃用；未来更新和兼容性处理默认跳过 `dsh-mcp-workbench` 与 `dsh-mobile-compat`，除非用户明确要求更新它们；安装/卸载脚本也跳过这二者。
+- **文档**：`dsh-mobile-compat` 的 README/AGENTS/CHANGELOG 顶部加弃用说明；根 `AGENTS.md` 的插件索引与版本规则补"已弃用插件默认跳过（用户规则）"条目；`docs/compat-check.md` 归属表把 `dsh-mobile-compat` 标为已弃用并写明默认跳过。
+- **脚本**：`install-all.sh` 与 `uninstall-all.sh` 都有 `DEPRECATED_PLUGINS=(dsh-mcp-workbench dsh-mobile-compat)` + `is_deprecated()`，循环中跳过并计数，汇总多一行 `跳过（已弃用）: N`；`total == 0 && skipped == 0` 才报"未找到安装/卸载脚本"。用临时假插件目录验证：只有非弃用插件被执行，两个弃用插件被跳过。单个插件目录里的 `install.sh` / `uninstall.sh` 不改（显式调用仍可用）。
+- **未发布、未提交（等用户授权提交/推送）**。
+
 ## 当前发布记录（截至 2026-12-15）
 
 | 包 | 版本 | 发布线 |
@@ -168,7 +176,7 @@
 | `dsh-sticky-user-bubble` | `0.8.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线） |
 | `dsh-workspace-running-indicator` | `0.3.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线） |
 | `dsh-mcp-workbench` | `0.3.0` | **已弃用（2026-12-15）**：不再发布新版本；registry 停在旧线 `0.2.3` 版本，官方 `@deepseek-ai/dsh-client-ui-connectors` 已内置 MCP 管理 |
-| `dsh-mobile-compat` | `0.5.1` | `>=0.2.0-rc.2 <0.2.1`（按既定决定未处理） |
+| `dsh-mobile-compat` | `0.5.1` | **已弃用（2026-12-15）**：不再维护/发布；默认跳过更新与兼容性处理 |
 
 发版前用 `npm view <包名> version maintainers` 复核；上表是历史快照，不是长期真相。
 
