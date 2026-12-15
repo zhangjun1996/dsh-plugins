@@ -22,7 +22,7 @@
 
 定级变了就更新本表（判据见上一节，别在这里论证）。「当前线」列只是状态速查：格子写该线的主版本；范围与验证清单的权威来源是各插件自己的 `package.json#dshCompatibility`。
 
-**已弃用插件默认跳过**：`dsh-mcp-workbench`、`dsh-mobile-compat` 已弃用，后续的更新、兼容性核对/跨线处理、发版与批量安装/卸载都不做，除非用户明确指出要更新某个已弃用插件。
+**已弃用插件默认跳过**：`dsh-mcp-workbench`、`dsh-mobile-compat`、`dsh-default-tuner` 已弃用，后续的更新、兼容性核对/跨线处理、发版与批量安装/卸载都不做，除非用户明确指出要更新某个已弃用插件。
 
 | 等级 | 插件 | 当前线 | 为什么是这个等级 |
 |---|---|---|---|
@@ -30,7 +30,7 @@
 | L1 | `dsh-extra-context` | `0.3.0` | 条目 config + `settings.section`/`settings.action`；唯一 DOM 触碰是导航图标补丁，全程静默降级 |
 | L2 | `dsh-auto-load-history` | `0.3.0` | 会话 API（`loadThrough`/`loadOlder`/`SessionSnapshot`）+ 一处 `scrollTop` 锚点补偿（几何） |
 | L2 | `dsh-local-plugin-manager` | `0.3.0` | 契约面跨 `dsh-app-boot` / `dsh-plugin-manager` / `dsh-atomic-write` 三个包 |
-| L2 | `dsh-default-tuner` | `0.3.0` | 代码量本属 L1，但它**整块改写 profile 补丁**（写坏 → 目标条目 `fiber.state=3`，只能手改文件救回），且关键结论要隔离宿主 + 真实路由（cookie + CSRF）才拿得到（原名 `dsh-default-overrides`） |
+| — | `dsh-default-tuner`（2026-12-15 已弃用） | — | 按用户决定停更；不再核对/发布，默认跳过 |
 | L3 | `dsh-chat-archive-manager` | `0.3.0` | 依赖 `AgentRegistry`/`detachEntered` 等私有运行态字段，带**永久删除事务** |
 | — | `dsh-mcp-workbench`（2026-12-15 已弃用） | — | 官方 `dsh-client-ui-connectors` 插件页「连接器」标签已内置自定义 MCP 服务器管理（增删改、启停、测试连接、凭据、OAuth、导入），不再检查/发布本插件 |
 | L3 | `dsh-sticky-user-bubble` | `0.3.0` | 气泡克隆 + 裁剪边界 + padding 等几何假设，必须靠隔离宿主量 `getBoundingClientRect()` |

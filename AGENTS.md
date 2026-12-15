@@ -17,7 +17,7 @@
 
 开发 **DeepSeek Harness（DSH）插件** 的工作区：用户提需求，agent 负责调研 DSH 内部机制、实现插件、编写挂载/卸载脚本并验证。
 
-共 **10 个插件**（其中 `dsh-mcp-workbench` 与 `dsh-mobile-compat` 已于 2026-12-15 弃用，见下），**均曾发布到公共 npm registry**，用户安装走官方命令；发布流程见「发布与分发（npm / OIDC）」。本机开发仍走 `./install.sh` 的 `link:` 源码路线。
+共 **10 个插件**（其中 `dsh-mcp-workbench`、`dsh-mobile-compat` 与 `dsh-default-tuner` 已于 2026-12-15 弃用，见下），**均曾发布到公共 npm registry**，用户安装走官方命令；发布流程见「发布与分发（npm / OIDC）」。本机开发仍走 `./install.sh` 的 `link:` 源码路线。
 
 ## 插件索引
 
@@ -31,7 +31,7 @@
 | `dsh-auto-load-history/` | 打开会话时自动补齐整段历史，顶部「加载更早」不再常驻（设置→通用末尾的总开关可关闭） |
 | `dsh-extra-context/` | 给全部会话/子代理的 system prompt 附加一段额外说明与上下文，设置页分段维护、热生效 |
 | `dsh-mcp-workbench/` | **已弃用（2026-12-15）**：官方 `@deepseek-ai/dsh-client-ui-connectors`（插件页「连接器」标签）已内置 MCP 服务器管理，功能重叠；本插件不再发布、不再从 profile 安装，目录仅留作历史记录 |
-| `dsh-default-tuner/` | 设置页独立分区「默认设置覆盖」：把官方插件写死在 bundle 里的默认值（会话标题长度、标题模型输入上限等）变成可覆盖项，写入当前 profile 补丁并即时生效（2026-10-08 由 `dsh-default-overrides` 改名，2026-10-10 首发 `0.2.0`） |
+| `dsh-default-tuner/` | **已弃用（2026-12-15）**：按用户决定停更，不再维护、不再发布；默认跳过更新/兼容性处理与批量安装卸载，目录仅留作历史记录 |
 | `dsh-workspace-running-indicator/` | 侧边栏工作区收起时，在标题行尾显示该工作区最高优先级的会话状态（等待处理/进行中/已完成待查看）；纯客户端 DOM 补丁，不影响 hover（2026-11-04 新建，2026-11-09 首发 `0.1.0`） |
 
 用户安装（包名 = 目录名）：
@@ -70,8 +70,8 @@ node tools/dsh-icons/verify-nav-icon.js --plugin <插件> --measure   # 量设�
 
 插件按**已核对契约的最窄兼容发布线**维护，不为每个 prerelease 建硬门，也不为多个版本维护分叉实现：
 
-- **每条线由插件自己维护，权威来源是它的 `package.json#dshCompatibility`——本节不列版本号，列了必然过期。** 10 个插件里 8 个已发布在 `0.3.0` 线（2026-12-15 发版）；`dsh-mcp-workbench` 与 `dsh-mobile-compat` 已于 2026-12-15 弃用（见下条）。本机开发走 `link:`，源码换线即可用；registry 上的版本用 `npm view <包名> version` 复核。
-- **已弃用插件默认跳过（用户规则，2026-12-15）**：`dsh-mcp-workbench`（官方 `@deepseek-ai/dsh-client-ui-connectors` 已内置 MCP 管理）与 `dsh-mobile-compat`（官方 DSH 已自带移动端适配）已弃用。后续的更新、兼容性核对/跨线处理、发版，以及 `install-all.sh` / `uninstall-all.sh` 批量安装卸载，都**默认跳过**它们，除非用户明确指出要更新某个已弃用插件；不要因为 DSH 再升版就顺手维护它们。
+- **每条线由插件自己维护，权威来源是它的 `package.json#dshCompatibility`——本节不列版本号，列了必然过期。** 10 个插件中 7 个仍在 `0.3.0` 线（2026-12-15 发版）；`dsh-default-tuner`、`dsh-mcp-workbench` 与 `dsh-mobile-compat` 已于 2026-12-15 弃用（见下条）。本机开发走 `link:`，源码换线即可用；registry 上的版本用 `npm view <包名> version` 复核。
+- **已弃用插件默认跳过（用户规则，2026-12-15）**：`dsh-mcp-workbench`（官方 `@deepseek-ai/dsh-client-ui-connectors` 已内置 MCP 管理）、`dsh-mobile-compat`（官方 DSH 已自带移动端适配）与 `dsh-default-tuner`（按用户决定停更）已弃用。后续的更新、兼容性核对/跨线处理、发版，以及 `install-all.sh` / `uninstall-all.sh` 批量安装卸载，都**默认跳过**它们，除非用户明确指出要更新某个已弃用插件；不要因为 DSH 再升版就顺手维护它们。
 - 一个插件版本只服务一条线：换线的做法是把 range 整体换掉（不是放宽上界），旧线的用户留在旧插件版本。同线内未逐条核对的 prerelease 允许带警告运行，但**跨线前必须重新读取源码与实时契约**。`dsh-default-tuner` 曾声明齐全却漏了运行时门、在不支持的版本上照常写 profile 补丁——那是真实缺陷，不是可以省的步骤。
 - 范围外保持 inert（零副作用），`install.sh` 也拒绝安装：**上一线的用户留在上一线的插件版本**，一个插件版本只服务一条发布线。**但版本门只作用于 Host 半体**：纯客户端插件的 client bundle 由 `dsh-client-modules` 按 `package.json#dsh.client` 直接进启动图（不看你 `apply()` 注册了什么），范围外照样在浏览器里跑——这类插件范围外的兜底只有客户端自己的能力检查（fail closed）与让用户先从 profile 移除；改版本门时别以为它顺手把 UI 也关掉了。`dsh-mobile-compat` 就是这类：宿主半体只有状态路由，门在 client bundle + `install.sh`。
 - 必须始终保留结构与能力检查 fail closed；禁止无上界范围、跨发布线猜测兼容。线内未逐条验证的版本只是"带警告运行"，能力探测仍是权威判定——探测不到的能力各自降级，不要让整页 404。

@@ -11,7 +11,7 @@ failed=()
 skipped=0
 
 # 已弃用的插件：默认跳过批量安装/卸载；用户明确要求时才单独执行它们的脚本。
-DEPRECATED_PLUGINS=(dsh-mcp-workbench dsh-mobile-compat)
+DEPRECATED_PLUGINS=(dsh-default-tuner dsh-mcp-workbench dsh-mobile-compat)
 is_deprecated() {
   local name
   for name in "${DEPRECATED_PLUGINS[@]}"; do

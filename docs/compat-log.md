@@ -10,6 +10,7 @@
 
 | 轮次 | 版本 | 结论 |
 |---|---|---|
+| V7（2026-12-15，弃用 + 清理） | 不涉及版本 | 用户要求把 `dsh-default-tuner` 也标记为弃用：README/AGENTS/CHANGELOG、根 `AGENTS.md` 与 `docs/compat-check.md` 同步，`install-all.sh` / `uninstall-all.sh` 的 `DEPRECATED_PLUGINS` 加入它。并从 `~/.dsh/profiles/web/cordis.patch.yml` 删除因卸载 `dsh-mcp-workbench` 而失效的顶层条目，`--dump-config` 不再报 `patch: entry not found`。 |
 | V6（2026-12-15，弃用） | 不涉及版本 | 用户要求把 `dsh-mobile-compat` 也弃用：官方 DSH 已自带移动端适配，停更、不发布；`dsh-mcp-workbench` 与 `dsh-mobile-compat` 列入默认跳过名单（更新/兼容性核对/发版），`install-all.sh` / `uninstall-all.sh` 用 `DEPRECATED_PLUGINS` 跳过二者并在汇总里报跳过数；README/AGENTS/CHANGELOG 与根 `AGENTS.md` 规则同步。 |
 | V5（2026-12-15，发布） | `0.3.0-rc.1` | 8 个插件按跨线 minor 发布到 0.3.0 线（auto-load-history 0.7.0 / chat-archive-manager 0.7.0 / default-tuner 0.6.0 / default-workspace 0.6.0 / extra-context 0.8.0 / local-plugin-manager 0.8.0 / sticky-user-bubble 0.8.0 / workspace-running-indicator 0.3.0）；逐包核对 registry 版本、SLSA provenance、GitHub Release 与 tag 命名空间通过。`dsh-mcp-workbench` 因官方 `dsh-client-ui-connectors` 内置 MCP 管理而弃用（不发布、已从本机 profile 移除）。 |
 | V4（2026-12-15，收尾） | `0.3.0-rc.1`（重启后） | 真实宿主复核：9 个插件行全 `active`、6 条 status 路由 200、启动图 114 条含 9 个包。`sessionProjections.stateOf(session,'titleInput')` 弃用原因查清（状态迁 `ctx.sessionData`，旧方法为同一状态单元的兼容垫片）；`dsh-default-tuner` 改读 `session.readonlyView().getState('titleInput')` 并补 2 条单测（57/57）。今天 10:00 定时任务未读提醒缺失查明：turn 于 10:00:39 结束在**旧门** Host（插件当时 skipped），10:53 重启后 `SessionStatusService` 的内存 reading 记录清空 → `completionUnread=false`；隔离真实数据探针 `mark(unread)` 后收起工作区出现 `data-dsh-workspace-state="done"`、展开会话行 `data-state="done"`，非插件冲突。**未提交、未发版** |
@@ -163,13 +164,20 @@
 - **脚本**：`install-all.sh` 与 `uninstall-all.sh` 都有 `DEPRECATED_PLUGINS=(dsh-mcp-workbench dsh-mobile-compat)` + `is_deprecated()`，循环中跳过并计数，汇总多一行 `跳过（已弃用）: N`；`total == 0 && skipped == 0` 才报"未找到安装/卸载脚本"。用临时假插件目录验证：只有非弃用插件被执行，两个弃用插件被跳过。单个插件目录里的 `install.sh` / `uninstall.sh` 不改（显式调用仍可用）。
 - **未发布、未提交（等用户授权提交/推送）**。
 
+## V7：弃用 `dsh-default-tuner`，清理失效的 profile 补丁（2026-12-15）
+
+- **用户要求**：把 `dsh-default-tuner` 也标记为弃用；检查并直接去掉因卸载插件而留在配置文件中、已不生效的条目。本机 `dsh-default-tuner` 已在此前经插件管理器的卸载操作移出 web profile（`package.json` 的依赖与 bundles 里都已无它）。
+- **弃用同步**：`dsh-default-tuner` 的 README/AGENTS/CHANGELOG 顶部加弃用说明；根 `AGENTS.md` 的索引、「已弃用插件默认跳过」规则与版本规则加入它；`docs/compat-check.md` 归属表改为已弃用；`install-all.sh` / `uninstall-all.sh` 的 `DEPRECATED_PLUGINS` 加入 `dsh-default-tuner`。
+- **失效配置清理**：`dsh --profile web --dump-config` 在改动前只报一条 `patch: entry "dsh-mcp-workbench" not found`；已从 `~/.dsh/profiles/web/cordis.patch.yml` 删除顶层条目 `- id: dsh-mcp-workbench`（`disabled:false` + `config: enabled:true, servers:[]`）。其余 17 个顶层 id 都能在组合中找到；`dsh-default-tuner` 管理的条目在补丁里没有任何残留覆盖。`headless` profile 的补丁无失效条目；`desktop` profile 由 Electron 独占无法 `--dump-config`，只读核对其补丁的有效条目 `llm-pi-ai`；home patch 的 `rea-mcp` insert 仍在组合中。清理后 `--dump-config` 无 `patch: entry ... not found` 警告。
+- **未发布、未提交**。
+
 ## 当前发布记录（截至 2026-12-15）
 
 | 包 | 版本 | 发布线 |
 |---|---|---|
 | `dsh-auto-load-history` | `0.7.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线） |
 | `dsh-chat-archive-manager` | `0.7.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线） |
-| `dsh-default-tuner` | `0.6.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线 + 迁离弃用 stateOf） |
+| `dsh-default-tuner` | `0.6.0` | **已弃用（2026-12-15）**：按用户决定停更，不再维护/发布；registry 停在 `0.6.0` |
 | `dsh-default-workspace` | `0.6.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线） |
 | `dsh-extra-context` | `0.8.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线） |
 | `dsh-local-plugin-manager` | `0.8.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线；依赖 dsh-atomic-write `~0.3.0-rc.1`） |
