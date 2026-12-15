@@ -2,6 +2,13 @@
 
 本文件记录本项目的所有重要变更。
 
+## [0.6.0] - 2026-12-15
+
+### 变更
+
+- **跨到 `0.3.0` 发布线**：兼容线从 `>=0.2.3-alpha.2 <0.2.4` 整体换成 `>=0.3.0-alpha.1 <0.3.1`，逐版本核对 `0.3.0-rc.1`；`0.2.3` 及更早版本留在 `0.5.x`，范围外继续 inert。
+- 契约复核：`dsh-workspace`/`dsh-api-workspace-controller`/`dsh-atomic-write` 代码逐字未变，`workspaceRegistry`、`uiWorkspace.startSession(workspaceId, { clearPreviousDraft: false })`、`sidebar.footer.action` 槽仍在；业务代码未改。单测 19/19。
+
 ## [0.5.0] - 2026-11-26
 
 ### 变更

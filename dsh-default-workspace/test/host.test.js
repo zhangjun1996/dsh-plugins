@@ -30,7 +30,7 @@ test('status snapshot reports whether core owns a default-Workspace initializer'
         effect: (factory) => factory()
       })
     }
-    await applyForVersion(ctx, '0.2.3-alpha.2')
+    await applyForVersion(ctx, '0.3.0-rc.1')
     return payload
   }
 
@@ -100,22 +100,20 @@ class FakeRegistry {
 }
 
 test('runtime version gate stays inert outside the audited release line', async () => {
-  assert.deepEqual(classifyDshVersion('0.2.3-alpha.2+local'), {
-    supported: true, verified: true, normalized: '0.2.3-alpha.2'
+  assert.deepEqual(classifyDshVersion('0.3.0-rc.1+local'), {
+    supported: true, verified: true, normalized: '0.3.0-rc.1'
   })
-  assert.equal(classifyDshVersion('0.2.3-alpha.4').supported, true)
-  assert.equal(classifyDshVersion('0.2.3-alpha.4').verified, false, 'same line but not individually verified')
-  assert.equal(classifyDshVersion('0.2.3-beta.1').supported, true, 'beta 档位高于 alpha 下界')
-  assert.equal(classifyDshVersion('0.2.3-rc.1').supported, true, 'rc 档位高于 alpha 下界')
-  assert.equal(classifyDshVersion('0.2.3-rc.10').supported, true, '序列号按数值比较，不是字典序')
-  assert.equal(classifyDshVersion('0.2.3').supported, true, '正式版与 prerelease 同线')
-  assert.equal(classifyDshVersion('0.2.3').verified, false, '没核对过就不得自称已核对')
-  assert.equal(classifyDshVersion('0.2.3-alpha.1').supported, false, '兼容线下界之前必须挡住')
-  assert.equal(classifyDshVersion('0.2.3-alpha.0').supported, false)
-  assert.equal(classifyDshVersion('0.2.0-rc.2').supported, false, '上一发布线必须挡住')
-  assert.equal(classifyDshVersion('0.2.0').supported, false)
+  assert.equal(classifyDshVersion('0.3.0-alpha.2').supported, true)
+  assert.equal(classifyDshVersion('0.3.0-alpha.2').verified, false, 'same line but not individually verified')
+  assert.equal(classifyDshVersion('0.3.0-beta.1').supported, true, 'beta 档位高于 alpha 下界')
+  assert.equal(classifyDshVersion('0.3.0-rc.10').supported, true, '序列号按数值比较，不是字典序')
+  assert.equal(classifyDshVersion('0.3.0').supported, true, '正式版与 prerelease 同线')
+  assert.equal(classifyDshVersion('0.3.0').verified, false, '没核对过就不得自称已核对')
+  assert.equal(classifyDshVersion('0.3.0-alpha.0').supported, false, '兼容线下界之前必须挡住')
+  assert.equal(classifyDshVersion('0.2.3-alpha.4').supported, false, '上一发布线必须挡住')
+  assert.equal(classifyDshVersion('0.2.3').supported, false)
   assert.equal(classifyDshVersion('0.1.7-rc.2').supported, false, 'previous release line is now outside')
-  assert.equal(classifyDshVersion('0.2.4-alpha.1').supported, false, '下一发布线必须挡住')
+  assert.equal(classifyDshVersion('0.3.1-alpha.1').supported, false, '下一发布线必须挡住')
 
   let sideEffects = 0
   await applyForVersion({
@@ -147,7 +145,7 @@ test('status route leaves authentication to the shell and adds no connection dep
       })
     }
   }
-  await applyForVersion(ctx, '0.2.3-alpha.2')
+  await applyForVersion(ctx, '0.3.0-rc.1')
   assert.deepEqual(injections, ['webServer'], '0.2.3 删除了 requestRejection，路由不再依赖 connection')
   assert.equal(payload.auth, 'required')
 })
