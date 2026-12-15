@@ -51,6 +51,8 @@ slot 是**契约内**的公开路径；读 `uiWorkspace.selection`（persistent 
 
 **`0.2.2-rc.2`（2026-11-12）**：`dsh-api-session-controller` 新增 `loadOlder({ deferConsumption })` / `consumeOlder()` / `SessionSnapshot.historyLoadStatus`（以及 `historyWasPartial`）；`loadThrough`/`hasMore`/`prependWindow` 仍在。本插件改为「取页与提交分离」的 rc.2 路径，旧版本走原路径（能力探测，不看版本号）。单测 40/40（新增 2 条延迟分页用例 + 状态机判定）。**未覆盖**：真机长会话的帧间隔与锚点实测（需要真实长会话；rc.2 路径的首次实测数据留到日常使用或下一轮 GUI 验收补）。
 
+**`0.3.0-rc.1`（2026-12-14，跨发布线）**：兼容线换成 `>=0.3.0-alpha.1 <0.3.1`，逐版本核对 `0.3.0-rc.1`。逐包比对（0.2.3-alpha.4 → 0.3.0-rc.1）：`dsh-api-session-controller` 的 `loadOlder`/`consumeOlder`/`loadThrough`/`historyLoadStatus`/`hasMore`/`SessionSnapshot` 仍在，本版只把 `SessionSnapshot.removed` 改为可复位、transient chunk 不再标脏，不触及分页状态机；`conversation.session.header.actions` 槽、`settings.general.item` 与 `[data-conversation-scroll]` 未变。业务代码未改，只换版本门、测试与本文。单测 40/40、`publish:check` 通过；隔离宿主启动图含本包、设置「会话历史」行与样式注入正常、0 控制台报错。**未覆盖**：真机长会话的帧间隔与锚点实测。
+
 **`0.2.3-alpha.2`（2026-11-26，跨发布线）**：兼容线整体换成 `>=0.2.3-alpha.2 <0.2.4`，逐版本核对 `0.2.3-alpha.2`。契约复核：`loadThrough` / `loadOlder` / `hasMore` / `loadingOlder` / `consumeOlder` / `deferConsumption` / `historyLoadStatus` / `historyWasPartial` 与 `SessionSnapshot` 仍在；会话作用域 list slot `conversation.session.header.actions`（list/session）仍由 `dsh-client-ui-conversation` 声明并渲染；`settings.general.item` 与 `[data-conversation-scroll]` 未变。Host 半体仍是纯版本门（无路由、无 `requestRejection` 依赖）。单测 40/40、打包 8 文件全过。**未覆盖**：真机长会话的帧间隔与锚点实测（需要真实长会话）。
 
 **`0.2.3-alpha.3`（2026-12-02，同线例行）**：`dsh-api-session-controller` 的 `loadOlder`/`consumeOlder`/`loadThrough`/`historyLoadStatus`/`hasMore`/`prependWindow` 全仓探针命中数不变；`settings.general.item` 仍支持新增行（该版把内置行移进 group slot，不影响本插件这一行），隔离宿主里「会话历史」行正常渲染、样式表已注入、打开会话后没有「加载更早」。新增的 list 行根/Factory 根/hoc children 出口都是 `display:contents`，不改 `[data-conversation-scroll]` 与滚动几何。单测 40/40。
@@ -116,7 +118,7 @@ CSS 文本按核心 `TranscriptViewRow.module.css` / `PermissionRow.module.css` 
 
 ## 发布线
 
-`>=0.2.3-alpha.2 <0.2.4`。同线后续版本带警告运行，客户端能力检查（`loadThrough`/`loadOlder` 是否存在）是最终依据。`package.json#dshCompatibility`、`engines.dsh`、`install.sh` 版本门与本文必须同源，清单由 `test/manifest.test.js` 与 `test/host.test.js` 守卫。
+`>=0.3.0-alpha.1 <0.3.1`。同线后续版本带警告运行，客户端能力检查（`loadThrough`/`loadOlder` 是否存在）是最终依据。`package.json#dshCompatibility`、`engines.dsh`、`install.sh` 版本门与本文必须同源，清单由 `test/manifest.test.js` 与 `test/host.test.js` 守卫。
 
 版本门从常量派生：`DSH_RELEASE_LINE` + `DSH_RELEASE_FLOOR` + `PRERELEASE_CHANNELS`；`install.sh` 有等价 shell 版（含 `prerelease_rank()`）。跨线只改常量与清单，判定逻辑不动；下界是 prerelease 时用 channel 优先级比较，别退回 `channel !== 'alpha' || seq >= N`。
 

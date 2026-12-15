@@ -2,6 +2,13 @@
 
 本文件记录本项目的所有重要变更。
 
+## [0.7.0] - 2026-12-15
+
+### 变更
+
+- **跨到 `0.3.0` 发布线**：兼容线从 `>=0.2.3-alpha.2 <0.2.4` 整体换成 `>=0.3.0-alpha.1 <0.3.1`，逐版本核对 `0.3.0-rc.1`；`0.2.3` 及更早版本留在 `0.6.x`，范围外继续 inert。
+- 契约复核：`dsh-api-session-controller` 的 `loadOlder`/`consumeOlder`/`loadThrough`/`historyLoadStatus`/`SessionSnapshot`、`conversation.session.header.actions`、`settings.general.item`、`[data-conversation-scroll]` 未变；业务代码未改，只换版本门与文档。单测 40/40。
+
 ## [0.6.0] - 2026-11-26
 
 ### 变更
