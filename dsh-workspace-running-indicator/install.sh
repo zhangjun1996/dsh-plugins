@@ -3,13 +3,13 @@ set -euo pipefail
 
 PLUGIN_DIR="$(cd "$(dirname "$0")" && pwd)"
 DSH_PROFILE="${DSH_PROFILE:-web}"
-DSH_COMPATIBILITY_RANGE=">=0.2.3-alpha.2 <0.2.4"
+DSH_COMPATIBILITY_RANGE=">=0.3.0-alpha.1 <0.3.1"
 # 逐版本验证清单：必须与 lib/index.js 的 VERIFIED_DSH_VERSIONS 保持一致。
-DSH_VERIFIED_VERSIONS="0.2.3-alpha.2 0.2.3-alpha.3"
+DSH_VERIFIED_VERSIONS="0.3.0-rc.1"
 # 发布线与下界：必须与 lib/index.js 的 DSH_RELEASE_LINE / DSH_RELEASE_FLOOR 同源。
-DSH_RELEASE_LINE="0.2.3"
+DSH_RELEASE_LINE="0.3.0"
 DSH_RELEASE_FLOOR_CHANNEL="alpha"
-DSH_RELEASE_FLOOR_SEQUENCE=2
+DSH_RELEASE_FLOOR_SEQUENCE=1
 
 echo "== dsh-workspace-running-indicator 安装 =="
 echo "  插件目录: $PLUGIN_DIR"

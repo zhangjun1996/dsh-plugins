@@ -64,6 +64,8 @@ DSH `0.2.3-alpha.2` 的 `sidebar.workspaces` slot 只声明了 5 个子 slot，*
 
 **`uiSession.sessionStatus` 不是公开 catalog 里的服务**，所以不写进静态 `inject`，用动态 `ctx.inject(['uiSession', 'uiSession.sessionStatus'], …)` 等待就绪（0.2.3 起它是独立服务，必须与 `uiSession` 一起注入才可读）；拿不到时降级为只用 `sessions.list.byId[id].running`（只显示「进行中」），其余状态静默缺席。
 
+**`0.3.0-rc.1`（2026-12-14，跨发布线）**：兼容线换成 `>=0.3.0-alpha.1 <0.3.1`，逐版本核对 `0.3.0-rc.1`。逐包比对：`dsh-client-ui-session-status` 的 `sessionStatus` 服务未改名（只改注释与内部订阅），`dsh-client-ui-sidebar` 的改动是新增 `sidebar.panellist` 面板列表、未动 `sidebar.workspaces` 渲染，`[role="treeitem"][data-row-key^="workspace:"]` 与 `uiWorkspace`/`uiSession.sessionStatus` 动态注入路径仍在。业务代码未改。单测 26/26、`publish:check` 通过；隔离宿主样式注入、GUI 0 控制台报错。**2026-12-15 补验 done 态**：隔离拷贝真实 `sessions`/`storages`，用 `--patch` 探针调用 `ctx.sessionStatus.mark(任务会话, { type: 'unread' })`，收起「通用会话」行后插件指示器 `span[data-dsh-workspace-state="done"][data-state="done"]` 出现；展开后官方会话行 `data-state="done"`（「未读」）。**未覆盖**：运行中/等待处理状态的真机显示与 hover 让位。
+
 **`0.2.3-alpha.2`（2026-11-26，跨发布线）**：兼容线换成 `>=0.2.3-alpha.2 <0.2.4`（下界 alpha.2），逐版本核对 `0.2.3-alpha.2`。契约复核：`sidebar.workspaces` 仍声明同样 5 个子 slot；`[role="treeitem"][data-row-key^="workspace:"]`、`aria-expanded`、`session:`/`empty`/`overflow:` 前缀与 `subagentCatalog` 投影仍在；**`uiSession.sessionStatus` 在 0.2.3 变为独立服务**，客户端动态注入已改为 `['uiSession', 'uiSession.sessionStatus']`，缺服务时仍降级为 `sessions.list` 的 running。`SessionStatus` 新增 `completionFailed` 字段，本插件按原规则忽略（失败回合仍按已完成待查看处理）。单测 26/26、打包全过；真实运行态的显示与 hover 让位列入交接清单。
 
 **`0.2.3-alpha.3`（2026-12-02，同线例行）**：`[role="treeitem"][data-row-key^="workspace:"]` 在隔离宿主命中 9 行；`uiSession.sessionStatus` 仍是独立服务且动态注入路径未变；样式表已注入。当前隔离宿主没有进行中的会话，指示器数为 0，符合「无状态不显示」。单测 26/26。**运行中/等待处理状态的真机显示与 hover 让位未重跑**（L1，逻辑由单测覆盖）。
@@ -105,7 +107,7 @@ completionUnread → done
 
 ## 版本门
 
-宿主实际版本用 `dsh --version` 取。本插件当前在 `0.2.3` 线、下界 `alpha.2`、verified `0.2.3-alpha.2`。跨线只改五个常量（`DSH_COMPATIBILITY_RANGE`、`DSH_RELEASE_LINE`、`DSH_RELEASE_FLOOR`、`PRERELEASE_CHANNELS`、`VERIFIED_DSH_VERSIONS`）与 `install.sh` 的五个同名常量，判定逻辑不动。
+宿主实际版本用 `dsh --version` 取。本插件当前在 `0.3.0` 线、下界 `alpha.1`、verified `0.3.0-rc.1`。跨线只改五个常量（`DSH_COMPATIBILITY_RANGE`、`DSH_RELEASE_LINE`、`DSH_RELEASE_FLOOR`、`PRERELEASE_CHANNELS`、`VERIFIED_DSH_VERSIONS`）与 `install.sh` 的五个同名常量，判定逻辑不动。
 
 **纯客户端插件的版本门只关 Host 半体**：client bundle 由 `dsh-client-modules` 按 `package.json#dsh.client` 直接进启动图，范围外照样在浏览器里跑。所以真正兜底的是 `client.js` 里的能力检查，改版时别以为 Host 门会顺手关掉 UI。
 
