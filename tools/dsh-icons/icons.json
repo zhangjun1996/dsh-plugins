@@ -2,21 +2,21 @@
   "generatedBy": "tools/dsh-icons/build.js",
   "dsh": {
     "package": "@deepseek-ai/dsh",
-    "version": "0.2.3-alpha.3"
+    "version": "0.3.0-rc.1"
   },
   "source": {
     "module": "@deepseek-ai/dsh-client-ui-primitives",
     "asset": "node_modules/@deepseek-ai/dsh-client-ui-primitives/lib/client.js",
     "kind": "dynamic",
-    "sha1": "d334f346c026a2f60effdf4b9bcc2dfc952ac0d9"
+    "sha1": "03019bc03314d61faee01479fbc40aa4369b0fd4"
   },
   "counts": {
-    "icons": 220,
+    "icons": 234,
     "tiers": {
-      "Medium": 110,
-      "Regular": 110
+      "Medium": 117,
+      "Regular": 117
     },
-    "nonIcons": 121
+    "nonIcons": 122
   },
   "sanity": {
     "iconsWithoutViewBox": [],
@@ -58,12 +58,47 @@
       "keywords": [],
       "usedBy": [
         "agent-preset",
-        "chat",
         "primitives",
         "tool"
       ],
       "usedByPlugins": [],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1\"><path d=\"M6.51867 12.3282C7.29816 12.6011 8.16475 12.6514 9.02269 12.4216C9.57879 12.2726 10.0784 12.0185 10.5087 11.6888C10.7819 12.0555 11.1606 12.3304 11.5913 12.4805C10.9688 13.029 10.2149 13.4478 9.35911 13.6771C8.13946 14.0038 6.90632 13.8971 5.82126 13.4533C6.15821 13.1562 6.4021 12.7652 6.51867 12.3282ZM9.17629 2.89409C11.1101 3.34433 12.739 4.81872 13.2889 6.87043C13.4219 7.3665 13.4811 7.8649 13.4774 8.35466C13.0924 8.13213 12.6422 8.01837 12.1741 8.05276L12.1711 8.05257C12.1539 7.77199 12.109 7.48889 12.0334 7.20684C11.6363 5.72533 10.5048 4.6372 9.13549 4.22844C9.25559 3.87667 9.29214 3.49087 9.22309 3.09892C9.2108 3.02922 9.19451 2.96108 9.17629 2.89409ZM4.7311 3.89107L4.78302 4.11879C4.87648 4.4488 5.04146 4.74263 5.25579 4.98896C3.98078 6.01355 3.35848 7.72904 3.8089 9.41059C3.81828 9.44559 3.82866 9.48025 3.83885 9.51479C3.38217 9.61268 2.98548 9.84137 2.68107 10.1556C2.63414 10.022 2.5897 9.88632 2.55244 9.74726C1.93301 7.43489 2.86717 5.07173 4.71504 3.76697L4.7311 3.89107Z\" fill=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M7.99136 5.28105C8.87501 5.28105 9.59136 4.56471 9.59136 3.68105C9.59136 2.7974 8.87501 2.08105 7.99136 2.08105C7.1077 2.08105 6.39136 2.7974 6.39136 3.68105C6.39136 4.56471 7.1077 5.28105 7.99136 5.28105Z\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M3.94009 12.9417C4.82374 12.9417 5.54009 12.2254 5.54009 11.3417C5.54009 10.458 4.82374 9.7417 3.94009 9.7417C3.05643 9.7417 2.34009 10.458 2.34009 11.3417C2.34009 12.2254 3.05643 12.9417 3.94009 12.9417Z\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M12.0851 12.9417C12.9688 12.9417 13.6851 12.2254 13.6851 11.3417C13.6851 10.458 12.9688 9.7417 12.0851 9.7417C11.2015 9.7417 10.4851 10.458 10.4851 11.3417C10.4851 12.2254 11.2015 12.9417 12.0851 12.9417Z\" stroke=\"currentColor\"></path></svg>"
+    },
+    {
+      "name": "IconAgentsOutlineMedium",
+      "tier": "Medium",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "primitives"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect vector-effect=\"non-scaling-stroke\" x=\"2.6\" y=\"3.35\" width=\"7.6\" height=\"5.4\" rx=\"1.8\" stroke=\"currentColor\"></rect><path vector-effect=\"non-scaling-stroke\" d=\"M6.4 3.35V1.85\" stroke=\"currentColor\"></path><circle cx=\"5.05\" cy=\"6.05\" r=\"0.65\" fill=\"currentColor\"></circle><circle cx=\"7.75\" cy=\"6.05\" r=\"0.65\" fill=\"currentColor\"></circle><path vector-effect=\"non-scaling-stroke\" d=\"M2.15 13.85C2.15 11.45 4 10.45 6.4 10.45C8.8 10.45 10.65 11.45 10.65 13.85\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M11.95 4.45H12.15C12.9 4.45 13.4 4.95 13.4 5.7V7.5C13.4 8.25 12.9 8.75 12.15 8.75H11.95\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M11.9 10.95C13.05 11.3 13.8 12.2 13.85 13.85\" stroke=\"currentColor\"></path></svg>"
+    },
+    {
+      "name": "IconAgentsOutlineRegular",
+      "tier": "Regular",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "agent-team",
+        "chat",
+        "primitives",
+        "subagent",
+        "tool"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect vector-effect=\"non-scaling-stroke\" x=\"2.6\" y=\"3.35\" width=\"7.6\" height=\"5.4\" rx=\"1.8\" stroke=\"currentColor\"></rect><path vector-effect=\"non-scaling-stroke\" d=\"M6.4 3.35V1.85\" stroke=\"currentColor\"></path><circle cx=\"5.05\" cy=\"6.05\" r=\"0.65\" fill=\"currentColor\"></circle><circle cx=\"7.75\" cy=\"6.05\" r=\"0.65\" fill=\"currentColor\"></circle><path vector-effect=\"non-scaling-stroke\" d=\"M2.15 13.85C2.15 11.45 4 10.45 6.4 10.45C8.8 10.45 10.65 11.45 10.65 13.85\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M11.95 4.45H12.15C12.9 4.45 13.4 4.95 13.4 5.7V7.5C13.4 8.25 12.9 8.75 12.15 8.75H11.95\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M11.9 10.95C13.05 11.3 13.8 12.2 13.85 13.85\" stroke=\"currentColor\"></path></svg>"
     },
     {
       "name": "IconAlarmClockOutlineMedium",
@@ -516,12 +551,11 @@
       "keywords": [],
       "usedBy": [
         "agent-preset",
-        "agent-team",
         "chat",
         "conversation",
         "creation-recommendations",
         "deliverables",
-        "jobs",
+        "exec-host",
         "locale",
         "model-selection",
         "open-in-app",
@@ -536,9 +570,8 @@
         "settings-subagent",
         "settings-web-search",
         "sidebar-terminal",
-        "skill",
+        "slot-inspector",
         "theme",
-        "tool",
         "user-questions"
       ],
       "usedByPlugins": [
@@ -623,8 +656,10 @@
         "plugin-manager",
         "primitives",
         "schedule",
+        "session-panel",
         "settings-models",
         "sidebar-browser",
+        "slot-inspector",
         "subagent",
         "tool",
         "trajectory",
@@ -701,7 +736,6 @@
         "schedule",
         "session-panel",
         "theme",
-        "tool",
         "user-questions"
       ],
       "usedByPlugins": [],
@@ -1089,6 +1123,40 @@
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-.5 -.5 17 17\" fill=\"none\" stroke-width=\"1\"><path d=\"M3.16143 6.59068L1.75205 8.00006L3.10619 9.35419L2.39908 10.0613L0.832948 8.49517C0.559581 8.2218 0.559582 7.77831 0.832948 7.50494L2.45432 5.88357L3.16143 6.59068ZM8.49511 15.1671C8.22176 15.4405 7.77826 15.4404 7.50489 15.1671L5.93461 13.5968L6.64172 12.8897L8 14.248L9.40938 12.8386L10.1165 13.5457L8.49511 15.1671ZM15.1671 7.50494C15.4403 7.7782 15.4401 8.22179 15.1671 8.49517L13.652 10.0102L12.9449 9.30309L14.248 8.00006L12.8897 6.64178L13.5968 5.93467L15.1671 7.50494ZM9.35414 3.10624L8 1.7521L6.69696 3.05514L5.98986 2.34803L7.50489 0.833003C7.77828 0.559981 8.22186 0.559752 8.49511 0.833003L10.0612 2.39913L9.35414 3.10624Z\" fill=\"currentColor\"></path><circle vector-effect=\"non-scaling-stroke\" cx=\"8\" cy=\"8\" r=\"1.76221\" stroke=\"currentColor\"></circle></svg>"
     },
     {
+      "name": "IconCursorOutlineMedium",
+      "tier": "Medium",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "primitives"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1.3\"><path vector-effect=\"non-scaling-stroke\" d=\"M3.385 3.66A0.6 0.6 0 0 1 4.16 2.885L13.344 6.417A0.5 0.5 0 0 1 13.333 7.354L9.7 8.657A0.9 0.9 0 0 0 9.157 9.2L7.854 12.833A0.5 0.5 0 0 1 6.917 12.844Z\" stroke=\"currentColor\"></path></svg>"
+    },
+    {
+      "name": "IconCursorOutlineRegular",
+      "tier": "Regular",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "primitives",
+        "slot-inspector",
+        "tool"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1\"><path vector-effect=\"non-scaling-stroke\" d=\"M3.385 3.66A0.6 0.6 0 0 1 4.16 2.885L13.344 6.417A0.5 0.5 0 0 1 13.333 7.354L9.7 8.657A0.9 0.9 0 0 0 9.157 9.2L7.854 12.833A0.5 0.5 0 0 1 6.917 12.844Z\" stroke=\"currentColor\"></path></svg>"
+    },
+    {
       "name": "IconDarkOutlineMedium",
       "tier": "Medium",
       "canvasSize": {
@@ -1217,7 +1285,8 @@
       "keywords": [],
       "usedBy": [
         "deliverables",
-        "primitives"
+        "primitives",
+        "tool"
       ],
       "usedByPlugins": [],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\".5 .5 15 15\" fill=\"none\" stroke-width=\"1\"><path vector-effect=\"non-scaling-stroke\" d=\"M6.15479 4.91687H9.84543\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M11.8798 9.55347V2.71525C11.8798 2.37416 11.564 2.09766 11.1744 2.09766H4.82577C4.43618 2.09766 4.12036 2.37416 4.12036 2.71525V9.55347\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M2.28735 13.8022V8.84792C2.28735 8.77514 2.36262 8.72673 2.42884 8.75693L13.2936 13.7112C13.3914 13.7558 13.3596 13.9022 13.2521 13.9022H2.38735C2.33213 13.9022 2.28735 13.8575 2.28735 13.8022Z\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M7.46929 10.979L13.5783 8.7416C13.6435 8.7177 13.7126 8.76601 13.7126 8.83551L13.7125 13.8022C13.7125 13.8574 13.6678 13.9022 13.6125 13.9022H7.99999\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M6.15479 7.2395H9.05644\" stroke=\"currentColor\"></path></svg>"
@@ -1882,6 +1951,7 @@
       "usedBy": [
         "chat",
         "primitives",
+        "remote-connection",
         "sidebar-browser",
         "tool"
       ],
@@ -1951,6 +2021,7 @@
       "viewBox": "0 0 16 16",
       "keywords": [],
       "usedBy": [
+        "exec-host",
         "primitives",
         "tool"
       ],
@@ -2022,10 +2093,43 @@
       "usedBy": [
         "cordis",
         "deliverables",
-        "primitives"
+        "primitives",
+        "slot-inspector"
       ],
       "usedByPlugins": [],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1\"><path vector-effect=\"non-scaling-stroke\" d=\"M4.67398 4.25061L1.36094 7.86484C1.29085 7.9413 1.29085 8.05866 1.36094 8.13513L4.67398 11.7494\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M11.3262 4.25061L14.6392 7.86484C14.7093 7.9413 14.7093 8.05866 14.6392 8.13513L11.3262 11.7494\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M9.56222 3.62573L6.43774 12.3743\" stroke=\"currentColor\"></path></svg>"
+    },
+    {
+      "name": "IconKeyboardOutlineMedium",
+      "tier": "Medium",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "primitives"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1.3\"><path vector-effect=\"non-scaling-stroke\" d=\"M3 3.5H13C13.8284 3.5 14.5 4.17157 14.5 5V11C14.5 11.8284 13.8284 12.5 13 12.5H3C2.17157 12.5 1.5 11.8284 1.5 11V5C1.5 4.17157 2.17157 3.5 3 3.5Z\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M4.25 6.5H4.26M6.75 6.5H6.76M9.25 6.5H9.26M11.75 6.5H11.76\" stroke=\"currentColor\" stroke-linecap=\"round\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M5.5 9.5H10.5\" stroke=\"currentColor\" stroke-linecap=\"round\"></path></svg>"
+    },
+    {
+      "name": "IconKeyboardOutlineRegular",
+      "tier": "Regular",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "primitives"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1\"><path vector-effect=\"non-scaling-stroke\" d=\"M3 3.5H13C13.8284 3.5 14.5 4.17157 14.5 5V11C14.5 11.8284 13.8284 12.5 13 12.5H3C2.17157 12.5 1.5 11.8284 1.5 11V5C1.5 4.17157 2.17157 3.5 3 3.5Z\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M4.25 6.5H4.26M6.75 6.5H6.76M9.25 6.5H9.26M11.75 6.5H11.76\" stroke=\"currentColor\" stroke-linecap=\"round\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M5.5 9.5H10.5\" stroke=\"currentColor\" stroke-linecap=\"round\"></path></svg>"
     },
     {
       "name": "IconLayersOutlineMedium",
@@ -2601,8 +2705,7 @@
       "viewBox": "0 0 16 16",
       "keywords": [],
       "usedBy": [
-        "primitives",
-        "settings-general"
+        "primitives"
       ],
       "usedByPlugins": [],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1.3\"><path d=\"M3.25 7.16357C3.20417 7.32247 3.17778 7.48993 3.17773 7.66357C3.17773 7.83698 3.20336 8.00486 3.24902 8.16357H1.85742V7.16357H3.25ZM14.1426 8.16357H6.71484C6.76052 8.00485 6.78613 7.837 6.78613 7.66357C6.78609 7.48991 6.75971 7.32249 6.71387 7.16357H14.1426V8.16357Z\" fill=\"currentColor\"></path><path d=\"M9.1377 11.9092C9.08596 12.0666 9.05668 12.2344 9.05664 12.4092C9.05664 12.5838 9.08606 12.7518 9.1377 12.9092H1.85742V11.9092H9.1377ZM14.1426 12.9092H12.1816C12.2332 12.7519 12.2617 12.5838 12.2617 12.4092C12.2617 12.2345 12.2333 12.0666 12.1816 11.9092H14.1426V12.9092Z\" fill=\"currentColor\"></path><path d=\"M9.1123 3.09106C9.06138 3.24865 9.03324 3.41653 9.0332 3.59106C9.0332 3.76549 9.06148 3.93355 9.1123 4.09106H1.85742V3.09106H9.1123ZM14.1426 4.09106H12.207C12.2578 3.93358 12.2861 3.76545 12.2861 3.59106C12.2861 3.41657 12.2579 3.24862 12.207 3.09106H14.1426V4.09106Z\" fill=\"currentColor\"></path><circle vector-effect=\"non-scaling-stroke\" cx=\"4.97065\" cy=\"7.66401\" r=\"1.35151\" stroke=\"currentColor\"></circle><circle vector-effect=\"non-scaling-stroke\" cx=\"10.6596\" cy=\"12.4091\" r=\"1.35151\" stroke=\"currentColor\"></circle><circle vector-effect=\"non-scaling-stroke\" cx=\"10.6596\" cy=\"3.59101\" r=\"1.35151\" stroke=\"currentColor\"></circle></svg>"
@@ -2943,13 +3046,44 @@
       "viewBox": "0 0 16 16",
       "keywords": [],
       "usedBy": [
-        "chat",
         "conversation",
         "primitives",
         "workspace"
       ],
       "usedByPlugins": [],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1\"><path vector-effect=\"non-scaling-stroke\" d=\"M5 6.75H11\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M5 9H8\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M2.37067 11.2497C1.5872 9.89252 1.32042 8.29798 1.61945 6.7597C1.91847 5.22141 2.76317 3.84293 3.99801 2.87809C5.23285 1.91325 6.7747 1.427 8.33964 1.50888C9.90458 1.59076 11.3873 2.23526 12.5147 3.32369C13.6422 4.41232 14.3384 5.8717 14.4751 7.43304C14.6118 8.99438 14.1797 10.5525 13.2585 11.8205C12.3372 13.0885 10.9889 13.9809 9.4617 14.3334C8.18666 14.6277 6.8587 14.529 5.64964 14.0601C5.17095 13.8745 4.76937 13.4929 4.26509 13.3963C3.67389 13.2832 2.95232 13.5595 2.0377 14.3334\" stroke=\"currentColor\"></path></svg>"
+    },
+    {
+      "name": "IconQuoteOutlineMedium",
+      "tier": "Medium",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "primitives"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1.3\" stroke-linecap=\"round\"><path vector-effect=\"non-scaling-stroke\" d=\"M2.5 5.4C2.5 4.1 3.05 3.25 3.8 2.8\" stroke=\"currentColor\"></path><path d=\"M2 4.9H3.5C3.94183 4.9 4.3 5.25817 4.3 5.7V6.2C4.3 6.64183 3.94183 7 3.5 7H2.5C2.22386 7 2 6.77614 2 6.5V4.9Z\" fill=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M5.9 5.4C5.9 4.1 6.45 3.25 7.2 2.8\" stroke=\"currentColor\"></path><path d=\"M5.4 4.9H6.9C7.34183 4.9 7.7 5.25817 7.7 5.7V6.2C7.7 6.64183 7.34183 7 6.9 7H5.9C5.62386 7 5.4 6.77614 5.4 6.5V4.9Z\" fill=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M10.5 3H14\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M10.5 6.5H14\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M2.5 10H14\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M2.5 13.5H14\" stroke=\"currentColor\"></path></svg>"
+    },
+    {
+      "name": "IconQuoteOutlineRegular",
+      "tier": "Regular",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "primitives"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1\" stroke-linecap=\"round\"><path vector-effect=\"non-scaling-stroke\" d=\"M2.5 5.4C2.5 4.1 3.05 3.25 3.8 2.8\" stroke=\"currentColor\"></path><path d=\"M2 4.9H3.5C3.94183 4.9 4.3 5.25817 4.3 5.7V6.2C4.3 6.64183 3.94183 7 3.5 7H2.5C2.22386 7 2 6.77614 2 6.5V4.9Z\" fill=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M5.9 5.4C5.9 4.1 6.45 3.25 7.2 2.8\" stroke=\"currentColor\"></path><path d=\"M5.4 4.9H6.9C7.34183 4.9 7.7 5.25817 7.7 5.7V6.2C7.7 6.64183 7.34183 7 6.9 7H5.9C5.62386 7 5.4 6.77614 5.4 6.5V4.9Z\" fill=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M10.5 3H14\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M10.5 6.5H14\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M2.5 10H14\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M2.5 13.5H14\" stroke=\"currentColor\"></path></svg>"
     },
     {
       "name": "IconRefreshOutlineMedium",
@@ -3028,7 +3162,8 @@
       "viewBox": "0 0 14 14",
       "keywords": [],
       "usedBy": [
-        "primitives"
+        "primitives",
+        "remote-connection"
       ],
       "usedByPlugins": [],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 14 14\" fill=\"none\"><path d=\"M10.3574 5.02295C10.3574 4.18592 10.3566 3.60598 10.3086 3.16162C10.2617 2.72854 10.1758 2.49535 10.0527 2.32568C9.95376 2.18922 9.83369 2.06924 9.69727 1.97022C9.5276 1.84716 9.29444 1.76026 8.86133 1.71338C8.41698 1.6653 7.83709 1.66455 7 1.66455C6.16301 1.66455 5.58302 1.66533 5.13867 1.71338C4.70548 1.76026 4.47242 1.84714 4.30274 1.97022C4.16621 2.06926 4.04631 2.18916 3.94727 2.32568C3.82419 2.49537 3.73731 2.72843 3.69043 3.16162C3.64238 3.60597 3.6416 4.18596 3.6416 5.02295V8.97705C3.6416 9.814 3.64239 10.394 3.69043 10.8384C3.73731 11.2716 3.82419 11.5046 3.94727 11.6743C4.04634 11.8109 4.16615 11.9317 4.30274 12.0308C4.47239 12.1537 4.70575 12.2398 5.13867 12.2866C5.58302 12.3347 6.163 12.3355 7 12.3355C7.83709 12.3355 8.41698 12.3347 8.86133 12.2866C9.29443 12.2397 9.5276 12.1538 9.69727 12.0308C9.83387 11.9317 9.95365 11.8109 10.0527 11.6743C10.1757 11.5047 10.2617 11.2714 10.3086 10.8384C10.3566 10.394 10.3574 9.81403 10.3574 8.97705V5.02295ZM11.5576 8.97705C11.5576 9.78758 11.5586 10.4443 11.502 10.9683C11.444 11.5033 11.3204 11.9713 11.0244 12.3794C10.851 12.6184 10.6404 12.8281 10.4014 13.0015C9.9932 13.2975 9.52537 13.4211 8.99024 13.479C8.46635 13.5357 7.81041 13.5347 7 13.5347C6.18948 13.5347 5.53273 13.5357 5.00879 13.479C4.47385 13.4211 4.0057 13.2974 3.59766 13.0015C3.35882 12.8282 3.14886 12.6182 2.97559 12.3794C2.67961 11.9713 2.55597 11.5032 2.49805 10.9683C2.44135 10.4443 2.44238 9.78758 2.44238 8.97705V5.02295C2.44238 4.21243 2.44135 3.55568 2.49805 3.03174C2.55598 2.4968 2.67962 2.02866 2.97559 1.62061C3.14887 1.38177 3.35883 1.17182 3.59766 0.998536C4.00571 0.70257 4.47385 0.578927 5.00879 0.520997C5.53273 0.464302 6.18948 0.465333 7 0.465333C7.81041 0.465333 8.46635 0.464308 8.99024 0.520997C9.52537 0.578905 9.9932 0.702489 10.4014 0.998536C10.6404 1.17191 10.851 1.38158 11.0244 1.62061C11.3204 2.02867 11.444 2.49678 11.502 3.03174C11.5586 3.55568 11.5576 4.21243 11.5576 5.02295V8.97705Z\" fill=\"currentColor\"></path><path d=\"M8.75829 10.2657V11.3653H5.24071V10.2657H8.75829Z\" fill=\"currentColor\"></path></svg>"
@@ -3062,6 +3197,7 @@
       "usedBy": [
         "open-in-app",
         "primitives",
+        "session-panel",
         "settings-account",
         "sidebar-browser"
       ],
@@ -3100,6 +3236,39 @@
       ],
       "usedByPlugins": [],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\" stroke-linejoin=\"round\"><path d=\"M2.5 1.5h8l3 3v9a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1Z\"></path><path d=\"M4.5 1.5v4h6v-4M4 14.5v-6h7v6\"></path></svg>"
+    },
+    {
+      "name": "IconScreenshotOutlineMedium",
+      "tier": "Medium",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "primitives"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1.3\"><path vector-effect=\"non-scaling-stroke\" d=\"M1.5 5V3.5C1.5 2.39543 2.39543 1.5 3.5 1.5H5\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M11 1.5H12.5C13.6046 1.5 14.5 2.39543 14.5 3.5V5\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M14.5 11V12.5C14.5 13.6046 13.6046 14.5 12.5 14.5H11\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M5 14.5H3.5C2.39543 14.5 1.5 13.6046 1.5 12.5V11\" stroke=\"currentColor\"></path><circle vector-effect=\"non-scaling-stroke\" cx=\"8\" cy=\"8\" r=\"3\" stroke=\"currentColor\"></circle></svg>"
+    },
+    {
+      "name": "IconScreenshotOutlineRegular",
+      "tier": "Regular",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "primitives",
+        "slot-inspector"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1\"><path vector-effect=\"non-scaling-stroke\" d=\"M1.5 5V3.5C1.5 2.39543 2.39543 1.5 3.5 1.5H5\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M11 1.5H12.5C13.6046 1.5 14.5 2.39543 14.5 3.5V5\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M14.5 11V12.5C14.5 13.6046 13.6046 14.5 12.5 14.5H11\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M5 14.5H3.5C2.39543 14.5 1.5 13.6046 1.5 12.5V11\" stroke=\"currentColor\"></path><circle vector-effect=\"non-scaling-stroke\" cx=\"8\" cy=\"8\" r=\"3\" stroke=\"currentColor\"></circle></svg>"
     },
     {
       "name": "IconSearchOutlineMedium",
@@ -3305,7 +3474,8 @@
       "keywords": [],
       "usedBy": [
         "primitives",
-        "skill"
+        "skill",
+        "tool"
       ],
       "usedByPlugins": [],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-.25 -.25 17 17\" fill=\"none\" stroke-width=\"1\"><path vector-effect=\"non-scaling-stroke\" d=\"M4.57788 5.77124H10.7029\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M4.57788 8.89819H7.91879\" stroke=\"currentColor\"></path><path d=\"M12.1404 1.19446C12.9442 1.19446 13.6404 1.81999 13.6404 2.64465V8.89856H12.6404V2.64465C12.6404 2.42015 12.4411 2.19446 12.1404 2.19446H3.14038C2.83968 2.19446 2.64038 2.42015 2.64038 2.64465V13.0929C2.64082 13.3172 2.84001 13.5421 3.14038 13.5421H8.88159V14.5421H3.14038C2.33675 14.5421 1.6408 13.9172 1.64038 13.0929V2.64465C1.64038 1.81999 2.33651 1.19446 3.14038 1.19446H12.1404Z\" fill=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M12.0051 15.1056C12.0051 13.6395 10.8166 12.451 9.35059 12.451C10.8166 12.451 12.0051 11.2626 12.0051 9.79651C12.0051 11.2626 13.1936 12.451 14.6597 12.451C13.1936 12.451 12.0051 13.6395 12.0051 15.1056Z\" stroke=\"currentColor\"></path></svg>"
@@ -3440,11 +3610,46 @@
       "keywords": [],
       "usedBy": [
         "cordis",
-        "jobs",
-        "primitives"
+        "primitives",
+        "session-panel"
       ],
       "usedByPlugins": [],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1\"><path d=\"M12.5 2.5H3.5C2.94772 2.5 2.5 2.94772 2.5 3.5V12.5C2.5 13.0523 2.94772 13.5 3.5 13.5H12.5C13.0523 13.5 13.5 13.0523 13.5 12.5V3.5C13.5 2.94772 13.0523 2.5 12.5 2.5Z\" fill=\"currentColor\"></path></svg>"
+    },
+    {
+      "name": "IconTerminalOutlineMedium",
+      "tier": "Medium",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "primitives"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect vector-effect=\"non-scaling-stroke\" x=\"1.5\" y=\"2.5\" width=\"13\" height=\"11\" rx=\"2\" stroke=\"currentColor\"></rect><path vector-effect=\"non-scaling-stroke\" d=\"M4.5 6L6.75 8L4.5 10\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M8 10H11.25\" stroke=\"currentColor\"></path></svg>"
+    },
+    {
+      "name": "IconTerminalOutlineRegular",
+      "tier": "Regular",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "chat",
+        "jobs",
+        "primitives",
+        "tool"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect vector-effect=\"non-scaling-stroke\" x=\"1.5\" y=\"2.5\" width=\"13\" height=\"11\" rx=\"2\" stroke=\"currentColor\"></rect><path vector-effect=\"non-scaling-stroke\" d=\"M4.5 6L6.75 8L4.5 10\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M8 10H11.25\" stroke=\"currentColor\"></path></svg>"
     },
     {
       "name": "IconThinkOutlineMedium",
@@ -3510,6 +3715,7 @@
       "viewBox": "0 0 16 16",
       "keywords": [],
       "usedBy": [
+        "connectors",
         "conversation",
         "cordis",
         "goal",
@@ -3728,10 +3934,7 @@
       "viewBox": "0 0 16 16",
       "keywords": [],
       "usedBy": [
-        "agent-team",
-        "chat",
-        "primitives",
-        "tool"
+        "primitives"
       ],
       "usedByPlugins": [],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1\"><path vector-effect=\"non-scaling-stroke\" d=\"M6.18 8.2275C7.5620898 8.2275 8.6825 7.1070898 8.6825 5.725C8.6825 4.3429102 7.5620898 3.2225 6.18 3.2225C4.7979102 3.2225 3.6775 4.3429102 3.6775 5.725C3.6775 7.1070898 4.7979102 8.2275 6.18 8.2275Z\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M1.63 13.915C1.63 11.185 3.905 10.0475 6.18 10.0475C8.455 10.0475 10.73 11.185 10.73 13.915\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M10.275 3.359C11.3215 3.7685 12.0495 4.6785 12.0495 5.725C12.0495 6.7715 11.3215 7.6815 10.275 8.091\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M12.004 10.366C13.369 11.003 14.37 12.186 14.37 13.915\" stroke=\"currentColor\"></path></svg>"
@@ -3893,6 +4096,38 @@
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1\"><path d=\"M1.636 6.236A9 9 0 0 1 14.364 6.236\"></path><path d=\"M3.757 8.357A6 6 0 0 1 12.243 8.357\"></path><path d=\"M5.879 10.479A3 3 0 0 1 10.121 10.479\"></path><circle cx=\"8\" cy=\"12.6\" r=\"0.85\" fill=\"currentColor\" stroke=\"none\"></circle></svg>"
     },
     {
+      "name": "IconWindowOutlineMedium",
+      "tier": "Medium",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "primitives"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1.3\"><path vector-effect=\"non-scaling-stroke\" d=\"M3 2.5H13C13.8284 2.5 14.5 3.17157 14.5 4V12C14.5 12.8284 13.8284 13.5 13 13.5H3C2.17157 13.5 1.5 12.8284 1.5 12V4C1.5 3.17157 2.17157 2.5 3 2.5Z\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M1.5 6.5H14.5\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M3.5 4.5H6.5\" stroke=\"currentColor\"></path></svg>"
+    },
+    {
+      "name": "IconWindowOutlineRegular",
+      "tier": "Regular",
+      "canvasSize": {
+        "width": 16,
+        "height": 16
+      },
+      "sizeMismatch": false,
+      "viewBox": "0 0 16 16",
+      "keywords": [],
+      "usedBy": [
+        "primitives"
+      ],
+      "usedByPlugins": [],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke-width=\"1\"><path vector-effect=\"non-scaling-stroke\" d=\"M3 2.5H13C13.8284 2.5 14.5 3.17157 14.5 4V12C14.5 12.8284 13.8284 13.5 13 13.5H3C2.17157 13.5 1.5 12.8284 1.5 12V4C1.5 3.17157 2.17157 2.5 3 2.5Z\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M1.5 6.5H14.5\" stroke=\"currentColor\"></path><path vector-effect=\"non-scaling-stroke\" d=\"M3.5 4.5H6.5\" stroke=\"currentColor\"></path></svg>"
+    },
+    {
       "name": "IconWorkspaceTreeOutlineMedium",
       "tier": "Medium",
       "canvasSize": {
@@ -4011,6 +4246,7 @@
     "DiffBlock",
     "DisclosureRow",
     "DraggableImage",
+    "DropZone",
     "FISH_LOGO_PATH",
     "FISH_LOGO_VIEWBOX",
     "FenceCodeBlock",
