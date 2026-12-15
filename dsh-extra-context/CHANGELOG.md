@@ -2,6 +2,13 @@
 
 本文件记录本项目的所有变更。
 
+## [0.8.0] - 2026-12-15
+
+### 变更
+
+- **跨到 `0.3.0` 发布线**：兼容线从 `>=0.2.3-alpha.2 <0.2.4` 整体换成 `>=0.3.0-alpha.1 <0.3.1`，逐版本核对 `0.3.0-rc.1`。
+- 契约复核：`dsh-system-prompt` 的 `section()`（含 `interpolate:false`）、`settings` 的 `describe/configure`、`llm/stream` waterfall 与 `dsh-compaction-basic` 摘要路径未变；隔离宿主 `/status` 200 `writable:true`、分区与官方槽图标正常。业务代码未改。单测 81/81。
+
 ## [0.7.0] - 2026-12-01
 
 ### 变更

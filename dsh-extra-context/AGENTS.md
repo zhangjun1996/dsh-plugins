@@ -1,9 +1,11 @@
 # dsh-extra-context — 技术说明（AGENTS.md）
 
 > 面向在本工作区继续开发/排查的 agent；用户文档见 `README.md`。
-> 目标 DSH `0.2.3`，兼容线 `>=0.2.3-alpha.2 <0.2.4`，逐版本核对的是 `0.2.3-alpha.2`（见 `lib/index.js` 的 `VERIFIED_DSH_VERSIONS`）。
+> 目标 DSH `0.3.0`，兼容线 `>=0.3.0-alpha.1 <0.3.1`，逐版本核对的是 `0.3.0-rc.1`（见 `lib/index.js` 的 `VERIFIED_DSH_VERSIONS`）。
 
 ## 逐版本核对记录
+
+**`0.3.0-rc.1`（2026-12-14，跨发布线）**：兼容线换成 `>=0.3.0-alpha.1 <0.3.1`，逐版本核对 `0.3.0-rc.1`。逐包比对：`dsh-system-prompt.section()`（含 `interpolate:false`）与 `ScopedLayers` 未变（本版只把 persona 前缀/后缀改成 volatile）；`dsh-settings.describe/configure`、`configForms`、`settings.section`/`settings.action`/`settings.section.icon` 槽、`llm/stream` waterfall 与 `dsh-compaction-basic` 的摘要路径都未变。业务代码未改。单测 81/81、`publish:check` 通过；隔离宿主 `/status` 200（`writable:true`）、分区与官方槽图标渲染、GUI 28/28、0 控制台报错。**未覆盖**：压缩摘要补充指令的真实路由 A/B（历次比对同源）。
 
 **`0.2.3-alpha.2`（2026-11-26，跨发布线）**：兼容线整体换成 `>=0.2.3-alpha.2 <0.2.4`，逐版本核对 `0.2.3-alpha.2`。契约复核：`dsh-system-prompt` 的 `section()`/`ScopedLayers`/`interpolate:false` 仍在（0.2.3 把后续 `system/message` 改为章节增量通知，注册与 `text` 实时求值语义不变）；`dsh-settings.configure({auto:false}, fiber)`、`describe()` 与 `configForms` 未变；`settings.section`/`settings.section.icon`/`settings.action` 槽仍在（导航图标六项几何在 0.2.3 壳层上全过）。**路由适配**：0.2.3 的 WebServer 路由默认 `auth: 'required'`，`connection.requestRejection()` 已删除；状态路由改为显式 `auth: 'required'`、不再注入 `connection`，鉴权由壳层在 handler 之前完成，插件保留同源 + 固定客户端头校验。离线闸门 77/77、图标网全绿；真机 GUI 复核列入交接清单。
 
@@ -137,7 +139,7 @@ text: () => { try { return renderForPrompt() } catch (error) { log('error', …)
 
 ## 配置与安装
 
-- `package.json`：`engines.dsh` 与 `dshCompatibility.range` 同源（`>=0.2.3-alpha.2 <0.2.4`），另有 `dsh.bundle.patch` + `dsh.client.platform: 'web'` + `dsh.client.inject: ['@deepseek-ai/dsh-client-ui-settings']`（浏览器侧需要 `configForms`）。
+- `package.json`：`engines.dsh` 与 `dshCompatibility.range` 同源（`>=0.3.0-alpha.1 <0.3.1`），另有 `dsh.bundle.patch` + `dsh.client.platform: 'web'` + `dsh.client.inject: ['@deepseek-ai/dsh-client-ui-settings']`（浏览器侧需要 `configForms`）。
 - `cordis.patch.yml`：一行 `insert`。**新增插件首次安装必须重启 `dsh web`**——bundle 列表只在启动时读取（`patchReload: live` 只热重载 patch 文件，不重读 bundle 列表）。
 - `install.sh` / `uninstall.sh`：兼容性检查（范围外拒绝安装）+ `npm run publish:check` + 官方 `dsh plugin --profile` 管理；卸载保留 profile 配置里的用户数据。
 
