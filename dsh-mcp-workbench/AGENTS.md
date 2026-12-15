@@ -1,7 +1,9 @@
 # dsh-mcp-workbench — 技术说明（AGENTS.md）
 
+> **已弃用（2026-12-15）**：DSH 0.3.0 的官方 `@deepseek-ai/dsh-client-ui-connectors`（插件页「连接器」标签）已覆盖本插件的核心用途——自定义 MCP 服务器列表、增删改、启停、`probe` 测试连接、`${credential:...}` 凭据、OAuth 账号与导入。本目录保留为历史记录，**不再发布新版本**（registry 停在 `0.3.0`/旧发布线；源码里的 0.3.0 版本门改动未发布），也不再从 profile 安装。
+
 > 面向在本工作区继续开发/排查的 agent；用户文档见 `README.md`。
-> 目标 DSH `0.2.3`，兼容线 `>=0.2.3-alpha.2 <0.2.4`；已逐版本核对 `0.2.3-alpha.2`、`0.2.3-alpha.3`。上一线 `0.2.2` 的用户留在上一线的插件版本。
+> 目标 DSH `0.3.0`，兼容线 `>=0.3.0-alpha.1 <0.3.1`；已逐版本核对 `0.3.0-rc.1`。上一线 `0.2.3` 的用户留在上一线的插件版本。
 
 ## 一句话
 
@@ -55,6 +57,8 @@
 14. **旧实现已移除**：`lib/mount-manager.js`、`lib/plan.js` 与对应测试删除（备份在 `/tmp/dsh-mcp-workbench-legacy-20261112-145223/`）；`store.js` 不再导出挂载相关函数。不要再把「自己 `ctx.plugin(mcp-client)`」加回来——那会与官方管理器抢 `serverName`。
 
 ## 逐版本核对记录
+
+**`0.3.0-rc.1`（2026-12-14，跨发布线）**：兼容线换成 `>=0.3.0-alpha.1 <0.3.1`，逐版本核对 `0.3.0-rc.1`。逐包比对：`dsh-mcp-manager` 只有 typert 产物变化，`Config.servers`（volatile）与 `watch`/`probe`/`restart` 未变；`dsh-mcp-client`、`dsh-credentials` 代码逐字未变；`dsh-api-remotes` 客户端仍带 `mcpManager` 命名空间。业务代码未改。单测 47/47、`publish:check` 通过；隔离宿主 `/status` 200（`runtime:'ready'`、`dshVersion:'0.3.0-rc.1'`）、GUI 分区渲染。**未覆盖**：真实 MCP 端点的连接/探测/重启与 52 条 GUI 往返。
 
 **`0.2.3-alpha.2`（2026-11-26，跨发布线）**：兼容线换成 `>=0.2.3-alpha.2 <0.2.4`，逐版本核对 `0.2.3-alpha.2`。契约复核：官方 `@deepseek-ai/dsh-mcp-manager` 条目与 `Config.servers`（volatile）、`remote.mcpManager` 的 `watch`/`probe`/`restart`、`configForms`、`settings.configure`、`settings.section`/`settings.section.icon` 槽均仍在；`entry.fiber.config` 读法未变。**路由适配**：0.2.3 删除 `connection.requestRejection()`，status/action 改为显式 `auth: 'required'`、不再注入 `connection`，鉴权由壳层在 handler 前完成；固定客户端头与 CSRF 保留。单测 47/47、打包 10 文件全过；隔离宿主的 GUI 交互列入交接清单。
 

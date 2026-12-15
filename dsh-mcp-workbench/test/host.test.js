@@ -20,13 +20,13 @@ import {
   statusPayload
 } from '../lib/index.js'
 
-test('版本门：线内通过、线外拒绝，0.2.3-alpha.2 列入逐版本验证清单', () => {
-  assert.deepEqual(classifyDshVersion('0.2.3-alpha.2'), { supported: true, verified: true, normalized: '0.2.3-alpha.2' })
-  assert.equal(classifyDshVersion('0.2.3-alpha.4').supported, true)
-  assert.equal(classifyDshVersion('0.2.3-alpha.4').verified, false, '同线内未逐条核对的版本只带警告运行')
-  assert.equal(classifyDshVersion('0.2.3-alpha.1').supported, false, '下界是 alpha.2')
-  assert.equal(classifyDshVersion('0.2.3-rc.1').supported, true)
-  assert.equal(classifyDshVersion('0.2.3').supported, true)
+test('版本门：线内通过、线外拒绝，0.3.0-rc.1 列入逐版本验证清单', () => {
+  assert.deepEqual(classifyDshVersion('0.3.0-rc.1'), { supported: true, verified: true, normalized: '0.3.0-rc.1' })
+  assert.equal(classifyDshVersion('0.3.0-alpha.2').supported, true)
+  assert.equal(classifyDshVersion('0.3.0-alpha.2').verified, false, '同线内未逐条核对的版本只带警告运行')
+  assert.equal(classifyDshVersion('0.3.0-alpha.0').supported, false, '下界是 alpha.2')
+  assert.equal(classifyDshVersion('0.3.0-rc.2').supported, true)
+  assert.equal(classifyDshVersion('0.3.0').supported, true)
   assert.equal(classifyDshVersion('0.2.2-rc.5').supported, false)
   assert.equal(classifyDshVersion(undefined).supported, false)
 })
@@ -93,7 +93,7 @@ test('readJsonBody：内容类型、大小与 JSON 形状都要过关', async ()
 function fakeState(overrides = {}) {
   return {
     csrfToken: 'tok',
-    version: '0.2.3-alpha.2',
+    version: '0.3.0-rc.1',
     versionSupported: true,
     versionVerified: true,
     runtime: 'ready',

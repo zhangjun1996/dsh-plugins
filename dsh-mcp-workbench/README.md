@@ -1,10 +1,12 @@
 # dsh-mcp-workbench
 
+> **已弃用（2026-12-15）**：DSH 0.3.0 起官方 `@deepseek-ai/dsh-client-ui-connectors` 已内置 MCP 服务器管理（插件页「连接器」标签：自定义服务器增删改、启停、测试连接、凭据、OAuth、从 Codex / Claude Code 导入）。本插件不再发布新版本，请改用官方界面并从 profile 移除本插件。
+
 给官方 `@deepseek-ai/dsh-mcp-manager` 补一个**设置页界面**：在 DSH 设置里增删改、启停 MCP（Model Context Protocol）服务器，查看连接状态、重启、探测、管理凭据——不用手写 profile 配置、不用重启 `dsh web`。
 
 ## 要求
 
-- DSH `>=0.2.3-alpha.2 <0.2.4`（`0.2.3-alpha.2`、`0.2.3-alpha.3` 已逐版本核对；同线其它版本带警告运行）。
+- DSH `>=0.3.0-alpha.1 <0.3.1`（`0.3.0-rc.1` 已逐版本核对；同线其它版本带警告运行）。
 - 本发布线（`0.2.3`）自带官方 MCP 管理器（`mcp-manager` 条目）；条目缺失时本插件显示「没有找到官方 MCP 管理器」，不提供任何操作。
 - `web` profile（设置页插件）。
 

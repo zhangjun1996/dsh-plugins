@@ -47,7 +47,7 @@ test('声明一条兼容发布线与一个 Web 设置分区', () => {
     policy: 'compatible-release-line',
     package: '@deepseek-ai/dsh',
     range: DSH_COMPATIBILITY_RANGE,
-    verifiedVersions: [...VERIFIED_DSH_VERSIONS],
+    verifiedVersions: ['0.3.0-rc.1'],
     futureVersionsRequireCapabilityChecks: true
   })
   assert.equal(manifest.engines.dsh, DSH_COMPATIBILITY_RANGE, 'engines.dsh 必须与声明的兼容范围同源')
@@ -89,26 +89,26 @@ test('安装脚本的兼容范围与逐版本验证清单必须与宿主、manif
 // 再比序号，旧的 `channel !== 'alpha' || seq >= N` 写法会把更低的 alpha 判成兼容）。
 test('版本门把同线内低于下界的 prerelease 一律挡在门外', () => {
   const cases = [
-    ['0.2.3-alpha.2', true],
-    ['0.2.3-alpha.3', true],
-    ['0.2.3-alpha.10', true],
-    ['0.2.3-beta.1', true],
-    ['0.2.3-rc.1', true],
-    ['0.2.3', true],
-    ['0.2.3+build.7', true],
-    ['0.2.3-alpha.1', false],
-    ['0.2.3-alpha.0', false],
+    ['0.3.0-rc.1', true],
+    ['0.3.0-rc.1', true],
+    ['0.3.0-alpha.10', true],
+    ['0.3.0-beta.1', true],
+    ['0.3.0-rc.2', true],
+    ['0.3.0', true],
+    ['0.3.0+build.7', true],
+    ['0.3.0-alpha.0', false],
+    ['0.3.0-alpha.0', false],
     ['0.2.2-rc.5', false],
     ['0.2.2', false],
-    ['0.2.4-alpha.1', false],
-    ['0.2.3-alpha.2-beta.1', false],
+    ['0.3.1-alpha.1', false],
+    ['0.3.0-alpha.1-beta.1', false],
     [undefined, false]
   ]
   for (const [version, supported] of cases) {
     assert.equal(classifyDshVersion(version).supported, supported, `classifyDshVersion(${String(version)}).supported`)
   }
-  assert.equal(classifyDshVersion('0.2.3-alpha.2').verified, true)
-  assert.equal(classifyDshVersion('0.2.3-alpha.3').verified, true)
-  assert.equal(classifyDshVersion('0.2.3-alpha.4').verified, false, '同线内未逐条核对的版本只带警告运行')
-  assert.equal(classifyDshVersion('0.2.3').verified, false, '正式版尚未逐版本核对，按带警告处理')
+  assert.equal(classifyDshVersion('0.3.0-rc.1').verified, true)
+  assert.equal(classifyDshVersion('0.3.0-rc.1').verified, true)
+  assert.equal(classifyDshVersion('0.3.0-alpha.2').verified, false, '同线内未逐条核对的版本只带警告运行')
+  assert.equal(classifyDshVersion('0.3.0').verified, false, '正式版尚未逐版本核对，按带警告处理')
 })
