@@ -4,13 +4,13 @@ set -euo pipefail
 PLUGIN_DIR="$(cd "$(dirname "$0")" && pwd)"
 DSH_PROFILE="${DSH_PROFILE:-web}"
 # 兼容发布线：只服务这一条已逐包核对过契约的 DSH 发布线；范围外拒绝安装（插件运行时也会保持 inert）。
-DSH_COMPATIBILITY_RANGE=">=0.2.3-alpha.2 <0.2.4"
+DSH_COMPATIBILITY_RANGE=">=0.3.0-alpha.1 <0.3.1"
 # 逐版本验证清单：必须与 lib/index.js 的 VERIFIED_DSH_VERSIONS 保持一致（多版本用空格分隔）。
-DSH_VERIFIED_VERSIONS="0.2.3-alpha.2 0.2.3-alpha.3 0.2.3-alpha.4"
+DSH_VERIFIED_VERSIONS="0.3.0-rc.1"
 # 发布线与下界：必须与 lib/index.js 的 DSH_RELEASE_LINE / DSH_RELEASE_FLOOR 同源。
-DSH_RELEASE_LINE="0.2.3"
+DSH_RELEASE_LINE="0.3.0"
 DSH_RELEASE_FLOOR_CHANNEL="alpha"
-DSH_RELEASE_FLOOR_SEQUENCE=2
+DSH_RELEASE_FLOOR_SEQUENCE=1
 ACTUAL_DSH_VERSION="$(dsh --version)"
 NORMALIZED_DSH_VERSION="${ACTUAL_DSH_VERSION%%+*}"
 

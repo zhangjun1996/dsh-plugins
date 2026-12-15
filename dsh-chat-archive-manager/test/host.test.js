@@ -254,27 +254,26 @@ function invokeRoute(route, method, body, options = {}) {
 }
 
 test('runtime version gate stays inert outside the audited release line', async () => {
-  assert.deepEqual(classifyDshVersion('0.2.3-alpha.2+local'), {
-    supported: true, verified: true, normalized: '0.2.3-alpha.2'
+  assert.deepEqual(classifyDshVersion('0.3.0-rc.1+local'), {
+    supported: true, verified: true, normalized: '0.3.0-rc.1'
   })
-  // 下界是 alpha.2：同线内更低的 alpha 序列号低于下界，更早/更晚的发布线都不在声明范围内。
-  assert.equal(classifyDshVersion('0.2.3-alpha.1').supported, false, 'a lower alpha sequence is below the floor')
-  assert.equal(classifyDshVersion('0.2.3-alpha.0').supported, false, 'a lower alpha sequence is below the floor')
+  // 下界是 alpha.1：同线内更低的 alpha 序列号低于下界，更早/更晚的发布线都不在声明范围内。
+  assert.equal(classifyDshVersion('0.3.0-alpha.0').supported, false, 'a lower alpha sequence is below the floor')
   // 线内更高的 prerelease 与正式版在门内，但未列入逐版本清单 → 只带警告运行。
-  assert.equal(classifyDshVersion('0.2.3-alpha.4').supported, true)
-  assert.equal(classifyDshVersion('0.2.3-alpha.4').verified, true)
-  assert.equal(classifyDshVersion('0.2.3-alpha.5').supported, true)
-  assert.equal(classifyDshVersion('0.2.3-alpha.5').verified, false)
-  assert.equal(classifyDshVersion('0.2.3-beta.1').supported, true, 'beta is above an alpha floor')
-  assert.equal(classifyDshVersion('0.2.3-rc.1').supported, true, 'rc is above an alpha floor')
-  assert.equal(classifyDshVersion('0.2.3-rc.1').verified, false, 'not individually audited on this line')
-  assert.deepEqual(classifyDshVersion('0.2.3'), {
-    supported: true, verified: false, normalized: '0.2.3'
+  assert.equal(classifyDshVersion('0.3.0-alpha.2').supported, true)
+  assert.equal(classifyDshVersion('0.3.0-alpha.2').verified, false)
+  assert.equal(classifyDshVersion('0.3.0-alpha.3').supported, true)
+  assert.equal(classifyDshVersion('0.3.0-alpha.3').verified, false)
+  assert.equal(classifyDshVersion('0.3.0-beta.1').supported, true, 'beta is above an alpha floor')
+  assert.equal(classifyDshVersion('0.3.0-rc.2').supported, true, 'rc is above an alpha floor')
+  assert.equal(classifyDshVersion('0.3.0-rc.2').verified, false, 'not individually audited on this line')
+  assert.deepEqual(classifyDshVersion('0.3.0'), {
+    supported: true, verified: false, normalized: '0.3.0'
   })
   assert.equal(classifyDshVersion('0.2.2-rc.5').supported, false, 'previous release line is outside')
   assert.equal(classifyDshVersion('0.2.2').supported, false, 'previous release line is outside')
   assert.equal(classifyDshVersion('0.2.1-rc.4').supported, false, 'older release line is outside')
-  assert.equal(classifyDshVersion('0.2.4-alpha.1').supported, false, 'the next line needs a re-verified release')
+  assert.equal(classifyDshVersion('0.3.1-alpha.1').supported, false, 'the next line needs a re-verified release')
   assert.equal(classifyDshVersion('0.2.3-preview.1').supported, false, 'unknown channel is outside')
 
   let sideEffects = 0

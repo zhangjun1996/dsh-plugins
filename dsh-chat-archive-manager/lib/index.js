@@ -21,9 +21,9 @@ export const CLIENT_HEADER = 'x-dsh-chat-archive-manager-client'
  *
  * 能力探测仍然是权威判定：**线内**版本即使未逐条核对，也照常挂载并逐项 fail closed 降级。
  */
-export const DSH_COMPATIBILITY_RANGE = '>=0.2.3-alpha.2 <0.2.4'
+export const DSH_COMPATIBILITY_RANGE = '>=0.3.0-alpha.1 <0.3.1'
 /** 逐版本核对过的版本；四处同源由 `test/manifest.test.js` 守卫。 */
-export const VERIFIED_DSH_VERSIONS = ['0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4']
+export const VERIFIED_DSH_VERSIONS = ['0.3.0-rc.1']
 
 /**
  * 兼容发布线的**发布线本体**：只覆盖这一个 patch 系列（`0.2.1`、`0.2.1-<channel>.N`）。
@@ -31,7 +31,7 @@ export const VERIFIED_DSH_VERSIONS = ['0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-a
  * `DSH_COMPATIBILITY_RANGE=">=0.2.2-alpha.2 <0.2.3"` 一致：**0.2.0 一线与 0.2.2 起都不算在内**
  * （上一线 0.2.0、下一线 0.2.2 都要重新核对契约后另发版本）。
  */
-export const DSH_RELEASE_LINE = '0.2.3'
+export const DSH_RELEASE_LINE = '0.3.0'
 
 /**
  * 兼容线的下界：同线内更低 channel（仅指下界之上的 channel 优先于它）或更小序列号
@@ -39,7 +39,7 @@ export const DSH_RELEASE_LINE = '0.2.3'
  * 换线时只改 `DSH_RELEASE_LINE` 与这两个字段，判定逻辑不用动。
  * 下界是 alpha 时，同线内的 beta/rc 与更高序列号的 alpha 都在门内。
  */
-export const DSH_RELEASE_FLOOR = { channel: 'alpha', sequence: 2 }
+export const DSH_RELEASE_FLOOR = { channel: 'alpha', sequence: 1 }
 
 /** prerelease channel 的先后顺序；下标即优先级。与 `install.sh` 的 `prerelease_rank()` 同序。 */
 const PRERELEASE_CHANNELS = ['alpha', 'beta', 'rc']

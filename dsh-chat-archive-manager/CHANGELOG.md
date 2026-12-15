@@ -1,5 +1,12 @@
 # 变更记录
 
+## [0.7.0] - 2026-12-15
+
+### 变更
+
+- **跨到 `0.3.0` 发布线**：兼容线从 `>=0.2.3-alpha.2 <0.2.4` 整体换成 `>=0.3.0-alpha.1 <0.3.1`，逐版本核对 `0.3.0-rc.1`。
+- 契约复核：`dsh-session-persistence-jsonl` 的形状与服务键、`AgentRegistry`/`detachEntered`、`workspace/session-unarchiving` 未变；隔离宿主 `/status` 的删除/静默/恢复三能力均为 `true`。业务代码未改。单测 82/82。
+
 ## [0.6.1] - 2026-12-08
 
 ### 修复
