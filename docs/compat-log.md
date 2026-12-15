@@ -10,6 +10,8 @@
 
 | 轮次 | 版本 | 结论 |
 |---|---|---|
+| V4（2026-12-15，收尾） | `0.3.0-rc.1`（重启后） | 真实宿主复核：9 个插件行全 `active`、6 条 status 路由 200、启动图 114 条含 9 个包。`sessionProjections.stateOf(session,'titleInput')` 弃用原因查清（状态迁 `ctx.sessionData`，旧方法为同一状态单元的兼容垫片）；`dsh-default-tuner` 改读 `session.readonlyView().getState('titleInput')` 并补 2 条单测（57/57）。今天 10:00 定时任务未读提醒缺失查明：turn 于 10:00:39 结束在**旧门** Host（插件当时 skipped），10:53 重启后 `SessionStatusService` 的内存 reading 记录清空 → `completionUnread=false`；隔离真实数据探针 `mark(unread)` 后收起工作区出现 `data-dsh-workspace-state="done"`、展开会话行 `data-state="done"`，非插件冲突。**未提交、未发版** |
+| V3（2026-12-14，跨线） | `0.2.3-alpha.4 → 0.3.0-rc.1` | 9 个已装插件整体换到 `>=0.3.0-alpha.1 <0.3.1`。逐包规范化 diff（374 个共享包，364 个有差异）+ 升级指南两节复核后，**所有插件的业务代码零改动**：会话分页 API、`config-editor`、`settings`、`session-title`、JSONL 持久化、`AgentRegistry`/`detachEntered`、`mcp-manager`、聊天/会话面板 DOM 标记与 `--dsh-chat-flow-gap` 全部仍在。只改版本门（range/发布线/下界/验证清单四处同源 + 测试断言）、LPM 的 `dsh-atomic-write` 依赖升线与文档。离线网 9 包全绿（40/82/55/19/81/48/47/34/26），图标 234 个无漂移、四个导航图标六项全过；隔离宿主启动图 114 条含全部 9 个插件、combo bundle 全 200、6 条 status 路由全 200（归档三能力 `true`）、GUI 28/28、0 控制台报错。**未提交、未发版** |
 | V2（2026-12-08，缺陷修复） | `0.2.3-alpha.3 → 0.2.3-alpha.4` | 用户报告归档聊天不能删除。定位：`0.2.2` 的 `JsonlSessionPersistence` 实例字段 `name = "session-persistence-jsonl"` 在 `0.2.3` 被移除，`persistence.name` 回到服务键 `sessionPersistence`；`dsh-chat-archive-manager` 的删除能力形状校验仍按旧后端标签判定，于是 `deletionSupported:false`（`unsupported-persistence`）、页面删除按钮从 `0.2.3-alpha.2` 起一直禁用。修复：双标签兼容 + 单测夹具改用运行时真实值；隔离宿主实测 status 三能力全 `true`、真实归档会话删除 200（目录/trash/journal/registry 全清）、恢复 200（文件保留）。单测 82/82、打包 9 文件。已发布 `0.6.1`（三项判据通过） |
 | V1（2026-12-02，例行） | `0.2.3-alpha.2 → 0.2.3-alpha.3` | 同线 prerelease 核对：更新日志 33 项、25+13 个契约包逐文件比对；离线网 457 项单测、220 图标无漂移、四个导航图标六项全过；隔离宿主 100 条启动图、5 个插件分区/图标正常、吸顶气泡 y=92 与会话面板让位正常、0 控制台报错。**修好图标提取工具**（primitives 改动态 client bundle）并把 alpha.3 加入 9 个插件的验证清单；`dsh-default-tuner` 增加官方分区图标。已提交 `79e9796`、未发版 |
 | U3（2026-12-01，功能新增） | `0.2.3-alpha.2` | `dsh-sticky-user-bubble` 增加设置 → 通用总开关（默认开启）：关闭后不渲染 layer/host、不绑定 Session/Chat、不注册测量监听；偏好存 `localStorage` 并跨标签页同步。单测 34/34、打包 8 文件；隔离宿主 + 无头 Chrome 实测开关前/关闭/恢复三态与 0 控制台报错。发布 `0.7.0`（三项核对通过） |
@@ -50,6 +52,84 @@
 | 例行（2026-09-28） | `0.1.7-alpha.2 → 0.1.7-rc.2` | L1 两个插件推进；L2/L3 交接 |
 
 ---
+
+## V3：9 个插件跨到 `0.3.0` 线（2026-12-14）
+
+**背景**：用户升级到 `0.3.0-rc.1` 后 9 个已装插件全部被版本门挡在门外（`plugin_manager` 报 `incompatible-version`，`engines.dsh` 仍是 `>=0.2.3-alpha.2 <0.2.4`）。这是跨发布线，不是线内例行：按规则重新读源码与实时契约。
+
+**侦察**：
+
+- 运行 `0.3.0-rc.1`；基线用 `npm install @deepseek-ai/dsh@0.2.3-alpha.4` 装到 `/tmp/dsh-compat-030/base`（archive-manager 已核对 alpha.4，其余插件止于 alpha.3，用 alpha.4 一次覆盖两个 delta）。
+- 规范化 diff（抹掉版本号后按文件 sha256 比较）：374 个共享包中 **364 个有差异**、新增 15、移除 7（`dsh-environment*` → `dsh-exec-host*` 改名、新增 `dsh-working-directory-context`/`dsh-app-cast` 等）。
+- 升级指南只有 `v0.2.3-alpha.4` 与 `v0.3.0-alpha.1` 两节；与本工作区相关的是 `sessionPanelActivities` 改名、投影状态迁到 `ctx.sessionData`、`cachedPredecessorTitle` 移除、agent 创建迁到 `ctx.agents`、exec-host 改名——9 个插件都**没有**使用这些被移除的名字（逐个全仓探针 0 命中）。
+
+**逐包契约核对（与本工作区相关的结论）**：
+
+| 包 | 变化 | 判定 |
+|---|---|---|
+| `dsh-workspace` / `dsh-api-workspace-controller` / `dsh-atomic-write` / `dsh-credentials` / `dsh-mcp-client` / `dsh-client-ui-settings` / `dsh-client-ui-slots` | 只有 `package.json`（或 sourcemap） | 逐字未变，插件契约不受影响 |
+| `dsh-api-session-controller` | `handleRemoved(boolean)`（`removed` 可复位）、transient chunk 不再标脏、`getProjections`/`getProjectionsFromCache` 替代旧读门面 | `loadOlder`/`consumeOlder`/`loadThrough`/`historyLoadStatus`/`SessionSnapshot` 形状未变；ALH 的分页状态机不读 `removed` 翻转 |
+| `dsh-session-projection` | 状态迁入 `sessionData`，`ProjectionSnapshot` 增 `meta`/`error` | `stateOf(session, key)` 仍在但 **deprecated**（tuner 每次调用打一条警告，功能正确） |
+| `dsh-config-editor` | 新增「按 home patch 目标写入」 | `configuration()`/`edit()` 签名与语义不变；本机 home patch 只 insert 一条 `mcp-client`，tuner 的写入目标仍是 profile patch |
+| `dsh-session-title` | `get()` 改读新的 host-only `titleSnapshot` 投影 | 返回形状未变；`titleInput` 键、`maxInputBytes` 与超限报错文本逐字未变 |
+| `dsh-settings` / `dsh-system-prompt` / `dsh-llm` / `dsh-compaction-basic` | 注释、volatile persona、typert 产物 | extra-context 的 `section()`、`describe/configure`、`llm/stream` waterfall 仍成立 |
+| `dsh-agent` / `dsh-session-store` | 注释与内部改动 | `AgentRegistry`、`detachEntered`（含 archive-manager 的结构化访问）仍在 |
+| `dsh-session-persistence-jsonl` | header 校验新增 `origin: 'rewind'` | 删除事务读取的字段/标签/`locate`/`stat` 未变 |
+| `dsh-mcp-manager` / `dsh-api-remotes` | 只有 typert 产物 / 客户端产物 | `Config.servers`、`watch`/`probe`/`restart`、`mcpManager` 命名空间仍在 |
+| `dsh-client-ui-chat` / `session-panel` / `conversation` / `layout` / `sidebar` / `session-status` | 集中在 TurnNavigator、Markdown、面板活动区、输入编辑器 | 静态复核：`[data-conversation-scroll]`、`[data-composer-seat]`、`data-chat-anchor-key`、`aside[data-session-panel]`、`shell.overlay`、`sidebar.workspaces`、`uiSession.sessionStatus` 与 `--dsh-chat-flow-gap`（4/12/16）全部在位 |
+| `dsh-app-boot` / `dsh-hmr` / `dsh-host-webserver` / `dsh-client-modules` | README/package.json；`client-modules` 只改 commit 常量 | LPM 的 profile/Loader 契约与插件路由不受影响 |
+
+**改动**：
+
+- 9 个插件：`DSH_COMPATIBILITY_RANGE` → `>=0.3.0-alpha.1 <0.3.1`，`DSH_RELEASE_LINE` → `0.3.0`，`DSH_RELEASE_FLOOR` → `{ channel: 'alpha', sequence: 1 }`；`VERIFIED_DSH_VERSIONS` 收窄为 `['0.3.0-rc.1']`（旧线版本已不在门内，继续留在清单里会被 manifest 同源断言判成「lib 不认」）。`package.json#dshCompatibility.range`/`engines.dsh`、`install.sh` 五个常量、插件文档逐字同源；测试里的版本矩阵与硬编码断言同步。
+- `dsh-local-plugin-manager`：运行时依赖 `@deepseek-ai/dsh-atomic-write` 从 `~0.2.3-alpha.2` 升到 `~0.3.0-rc.1`，`npm install` 同步 `package-lock.json`（解析到 `0.3.0-rc.2`）。
+- **业务代码零改动**：没有任何插件需要改 `lib/` 或 `client.js` 的逻辑。
+
+**验证（全部本轮实跑）**：
+
+- 单测：alh 40/40、archive 82/82、tuner 55/55、workspace 19/19、extra-context 81/81、LPM 48/48、mcp-workbench 47/47、sticky 34/34、running-indicator 26/26；9 个 `npm run publish:check` 全过。
+- 图标：`tools/dsh-icons/build.js` 重建 234 个图标（Medium 117 / Regular 117），`check.js` 无漂移且工作区插件导入全部存在；四个导航图标补丁 `verify-nav-icon.js --measure` 六项全过。
+- 隔离宿主（`DSH_HOME=/tmp/dsh-030/home`，profile 用 symlink 共享，`--port 0` → 57020，验证后停止）：启动图 114 条含全部 9 个插件的 client bundle（`url`/`rev`/`inject` 齐全），9 条 combo bundle 全 200；`/status` 逐包 200——workspace `ok`、extra-context `writable:true`、tuner `available:true`、archive `deletionSupported`/`sessionQuiescenceSupported`/`restorationSupported` 全 `true` 且 `dshVersionVerified:true`、mcp-workbench `runtime:'ready'`、LPM `available:true`；日志里没有 `disabling profile plugin` / `skipping profile bundle`。
+- 无头 Chrome GUI：28/28——9 个插件样式全部注入、侧边栏「新建通用会话」入口、设置面板能打开、5 个插件分区与 `settings.section.icon`（9 个槽 + 三个官方槽标记）齐全、5 个分区内容真实渲染、通用设置里两行插件项在位、0 控制台报错。最初两条红是脚本断言文案过时（分区文案实际是「总开关」「会话标题命名模型」），不是产品回归。
+
+**已知噪声与覆盖缺口**：
+
+- `dsh-default-tuner` 读标题输入字节用的 `sessionProjections.stateOf(session, 'titleInput')` 在 0.3.0 已 deprecated（按 key 每注册表只警告一次）。**2026-12-15 已在 V4 迁到 `session.readonlyView().getState('titleInput')` 并补测**。
+- 未覆盖（留待真机）：sticky 的六项几何（隔离 HOME 无会话）、archive 的永久删除/恢复事务（无归档数据）、mcp-workbench 的真实端点连接/探测、LPM 的摘除→装回、default-workspace 的点击建会话、running-indicator 的三态显示。
+- `dsh-mobile-compat` 仍在上一线，未动。
+
+**未提交、未发版**：registry 上仍是旧线版本；换线后的源码要发版才进用户机器（跨线按 minor）。
+
+## V4：重启后真实宿主复核、`stateOf` 弃用迁移与定时任务未读提醒排查（2026-12-15）
+
+**运行版本** `0.3.0-rc.1`；真实 Host `127.0.0.1:3080`（PID 62988，2026-12-15 10:53:04 启动，用户重启）。
+
+### 1. 重启后真实宿主复核
+
+- `plugin_manager list_plugins`（offset 230 起）：9 个插件行全是 `enabled:true` / `fiberPhase:'active'`（总 285 行，比重启前多 9 行）。
+- 用 `~/.dsh/.credentials.yaml` 里 `client-connection/browser-session` 的 secret，按 `dsh-host-authentication-token` 的 v1 cookie 算法签了一个只读浏览器 cookie（只发 GET）：根页 200；6 条 status 路由全 200——workspace `ok`、extra-context `writable:true`、tuner `available:true`、archive 三能力 `true` + `dshVersionVerified:true`、mcp-workbench `runtime:'ready'`、LPM `available:true`。
+- 启动图 114 条，9 个插件 bundle 全在（id/url/inject 齐全）。
+
+### 2. `sessionProjections.stateOf(session, key)` 为什么被弃用
+
+- 来源：`docs/upgrade-guide/v0.2.3-alpha.4/session-state-map`。0.3.0 起注册的 Session 状态（含 `titleInput`）由 `ctx.sessionData` 持有：`ctx.sessionData.register(def)` 返回可 await 的 handle（`handle.stateOf(session)`），只读视图 `ReadonlySessionData.getState(key)` / `getStates()` 返回 `{ value, meta, error? }`。
+- 投影注册表只保留 view / 推送 / snapshot。`stateOf(session, key)` 留作兼容垫片：内部读 `session.readonlyView().getState(key)`——**同一份状态单元，没有重复计算、返回值一致**；按 key 每个注册表只打一次 deprecation 警告。官方建议改读「已 await 的注册 handle」或「拥有该状态的域服务」。
+- 迁移：`dsh-default-tuner` 的 `readSessionInputBytes` 改为 `session.readonlyView().getState('titleInput')`，对 `meta.error` / 视图抛错 / key 未注册 fail closed 返回 `undefined`；导出该函数并补 2 条单测（57/57）。隔离真实数据宿主探针：`registered:true, stateVersion:3, metaError:false`，宿主日志 0 条 deprecation 警告。
+
+### 3. 今天 10:00 定时任务为什么没看到未读提醒
+
+- 时间线（均来自 `~/.dsh` 数据与进程启动时间）：定时任务 `schedule-1202c73c-…` 于 10:00:01 投递到 `session-97ededf3-…`，turn 44 于 **10:00:39** 结束（`turn/end`）。当时在跑的是旧 Host PID 30449（Dec 14 18:17 启动）——它加载的是改门前的版本门，9 个插件（含 `dsh-workspace-running-indicator`）当时都是 skipped。10:53:04 用户重启出 PID 62988，才加载到已换线的插件；10:54:00 该会话日志被追加 `session/end-seed`（会话被打开/恢复的标记）。
+- 官方机制：`dsh-client-ui-session-status/src/index.ts` 的 `SessionStatusService` 把 reading 记录（`completedTurn/readTurn/manualUnread`）放在**进程内存**的 `Map`，`Service.init` 注释写明「History recorded before this service started is read: only a turn that ends while it runs can raise a reminder」。重启清空记录 → 客户端 `completionUnread = record !== undefined && (manualUnread || completedTurn > readTurn)` 对新进程里的会话为 false。该包从 0.2.3-alpha.4 到 0.3.0 只改了一条注释，行为不是本轮引入的。
+- **排除插件冲突**：隔离 `DSH_HOME` 拷贝真实 `sessions`/`storages`，经 `--patch` 注入探针调用 `ctx.sessionStatus.mark(任务会话, {type:'unread'})`。收起「通用会话」行 → 插件指示器 `span[data-dsh-workspace-state="done"][data-state="done"]` 出现；展开 → 官方会话行 `data-state="done"`（「未读」）。说明 `uiSession.sessionStatus` 动态注入、状态映射与 DOM 同步在 0.3.0 + 9 插件全开时都正常。
+- 结论：**不是插件冲突**。错过提醒 = 「任务完成时插件尚未激活（旧门）+ 随后重启清掉了 DSH 内存里的未读记录」叠加。重启后下一个定时任务若 Host 不再重启，`turn/end` 会照常置 `completedTurn`，收起的工作区行会显示「已完成待查看」。
+- 迁移 `dsh-default-tuner/lib/index.js` 属 Host 改动，需用户再重启一次才在真实 Host 生效（本轮不代用户重启）。
+
+### 4. 本轮改动
+
+- `dsh-default-tuner/lib/index.js`（`readSessionInputBytes` 迁离弃用 API 并导出）、`test/retitle.test.js`（+2 条：57/57）、`AGENTS.md`（补记）。
+- `dsh-workspace-running-indicator/AGENTS.md`（补录 done 态隔离实测）。
+- 本文 V3 的「已知噪声」改为指向本轮迁移。
+- **未提交、未发版**。
 
 ## 当前发布记录（截至 2026-12-08）
 

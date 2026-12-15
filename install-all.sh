@@ -17,6 +17,10 @@ for script in "$ROOT_DIR"/*/install.sh; do
   [[ -f "$script" ]] || continue
 
   plugin_name="$(basename "$(dirname "$script")")"
+  if [[ "$plugin_name" == "dsh-mcp-workbench" ]]; then
+    echo "\n跳过已弃用的插件 $plugin_name（官方连接器已内置 MCP 服务器管理）"
+    continue
+  fi
   total=$((total + 1))
   echo
   echo "[$total] 安装 $plugin_name"
