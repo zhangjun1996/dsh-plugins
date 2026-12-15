@@ -30,13 +30,13 @@ test('declares a publishable Web client bundle', () => {
   assert.deepEqual(manifest.dshCompatibility, {
     policy: 'compatible-release-line',
     package: '@deepseek-ai/dsh',
-    range: '>=0.2.3-alpha.2 <0.2.4',
-    verifiedVersions: ['0.2.3-alpha.2', '0.2.3-alpha.3'],
+    range: '>=0.3.0-alpha.1 <0.3.1',
+    verifiedVersions: ['0.3.0-rc.1'],
     futureVersionsRequireCapabilityChecks: true
   })
-  assert.equal(installScript.includes('DSH_COMPATIBILITY_RANGE=">=0.2.3-alpha.2 <0.2.4"'), true)
+  assert.equal(installScript.includes('DSH_COMPATIBILITY_RANGE=">=0.3.0-alpha.1 <0.3.1"'), true)
   assert.equal(
-    installScript.includes('DSH_VERIFIED_VERSIONS="0.2.3-alpha.2 0.2.3-alpha.3"'),
+    installScript.includes('DSH_VERIFIED_VERSIONS="0.3.0-rc.1"'),
     true,
     'install.sh must list exactly the verified versions (space separated)'
   )

@@ -19,7 +19,7 @@
 
 ## 要求
 
-- DeepSeek Harness Web `>=0.2.3-alpha.2 <0.2.4`；`0.2.3-alpha.2` 已做静态契约核对（DOM 标记、`shell.overlay`、`uiConversation`、`retainedBy` 与 `data-ref-chip` 均在），**未重跑六项几何量测**（需要长会话真机）。同线其他版本会给出警告，并继续依赖客户端结构与能力检查；范围外保持 inert——**0.2.2 及更早的 DSH 请继续用上一发布线版本的本插件**。
+- DeepSeek Harness Web `>=0.3.0-alpha.1 <0.3.1`；`0.3.0-rc.1` 已做静态契约核对（DOM 标记、`shell.overlay`、`uiConversation`、`retainedBy` 与 `data-ref-chip` 均在），**未重跑六项几何量测**（需要长会话真机）。同线其他版本会给出警告，并继续依赖客户端结构与能力检查；范围外保持 inert——**0.2.3 及更早的 DSH 请继续用上一发布线版本的本插件**。
 - Node.js 20 或更高版本（仅安装与发布检查需要）。
 - 不需要额外的运行时 npm 依赖。
 
