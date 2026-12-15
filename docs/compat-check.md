@@ -30,7 +30,7 @@
 | L2 | `dsh-local-plugin-manager` | `0.3.0` | 契约面跨 `dsh-app-boot` / `dsh-plugin-manager` / `dsh-atomic-write` 三个包 |
 | L2 | `dsh-default-tuner` | `0.3.0` | 代码量本属 L1，但它**整块改写 profile 补丁**（写坏 → 目标条目 `fiber.state=3`，只能手改文件救回），且关键结论要隔离宿主 + 真实路由（cookie + CSRF）才拿得到（原名 `dsh-default-overrides`） |
 | L3 | `dsh-chat-archive-manager` | `0.3.0` | 依赖 `AgentRegistry`/`detachEntered` 等私有运行态字段，带**永久删除事务** |
-| L3 | `dsh-mcp-workbench` | `0.3.0` | 动态挂载 + 凭据 + 对账引擎；52 条真机 GUI 验收（原名 `dsh-mcp-manager` → `dsh-mcp-console` → 本名） |
+| — | `dsh-mcp-workbench`（2026-12-15 已弃用） | — | 官方 `dsh-client-ui-connectors` 插件页「连接器」标签已内置自定义 MCP 服务器管理（增删改、启停、测试连接、凭据、OAuth、导入），不再检查/发布本插件 |
 | L3 | `dsh-sticky-user-bubble` | `0.3.0` | 气泡克隆 + 裁剪边界 + padding 等几何假设，必须靠隔离宿主量 `getBoundingClientRect()` |
 | L3 | `dsh-mobile-compat` | `0.2.0` | 壳层 DOM + 几何 + 客户端包哈希矩阵；跨线必须重跑整张浏览器尺寸矩阵，**上一线结论一条都不能继承** |
 

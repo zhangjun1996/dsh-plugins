@@ -10,6 +10,7 @@
 
 | 轮次 | 版本 | 结论 |
 |---|---|---|
+| V5（2026-12-15，发布） | `0.3.0-rc.1` | 8 个插件按跨线 minor 发布到 0.3.0 线（auto-load-history 0.7.0 / chat-archive-manager 0.7.0 / default-tuner 0.6.0 / default-workspace 0.6.0 / extra-context 0.8.0 / local-plugin-manager 0.8.0 / sticky-user-bubble 0.8.0 / workspace-running-indicator 0.3.0）；逐包核对 registry 版本、SLSA provenance、GitHub Release 与 tag 命名空间通过。`dsh-mcp-workbench` 因官方 `dsh-client-ui-connectors` 内置 MCP 管理而弃用（不发布、已从本机 profile 移除）。 |
 | V4（2026-12-15，收尾） | `0.3.0-rc.1`（重启后） | 真实宿主复核：9 个插件行全 `active`、6 条 status 路由 200、启动图 114 条含 9 个包。`sessionProjections.stateOf(session,'titleInput')` 弃用原因查清（状态迁 `ctx.sessionData`，旧方法为同一状态单元的兼容垫片）；`dsh-default-tuner` 改读 `session.readonlyView().getState('titleInput')` 并补 2 条单测（57/57）。今天 10:00 定时任务未读提醒缺失查明：turn 于 10:00:39 结束在**旧门** Host（插件当时 skipped），10:53 重启后 `SessionStatusService` 的内存 reading 记录清空 → `completionUnread=false`；隔离真实数据探针 `mark(unread)` 后收起工作区出现 `data-dsh-workspace-state="done"`、展开会话行 `data-state="done"`，非插件冲突。**未提交、未发版** |
 | V3（2026-12-14，跨线） | `0.2.3-alpha.4 → 0.3.0-rc.1` | 9 个已装插件整体换到 `>=0.3.0-alpha.1 <0.3.1`。逐包规范化 diff（374 个共享包，364 个有差异）+ 升级指南两节复核后，**所有插件的业务代码零改动**：会话分页 API、`config-editor`、`settings`、`session-title`、JSONL 持久化、`AgentRegistry`/`detachEntered`、`mcp-manager`、聊天/会话面板 DOM 标记与 `--dsh-chat-flow-gap` 全部仍在。只改版本门（range/发布线/下界/验证清单四处同源 + 测试断言）、LPM 的 `dsh-atomic-write` 依赖升线与文档。离线网 9 包全绿（40/82/55/19/81/48/47/34/26），图标 234 个无漂移、四个导航图标六项全过；隔离宿主启动图 114 条含全部 9 个插件、combo bundle 全 200、6 条 status 路由全 200（归档三能力 `true`）、GUI 28/28、0 控制台报错。**未提交、未发版** |
 | V2（2026-12-08，缺陷修复） | `0.2.3-alpha.3 → 0.2.3-alpha.4` | 用户报告归档聊天不能删除。定位：`0.2.2` 的 `JsonlSessionPersistence` 实例字段 `name = "session-persistence-jsonl"` 在 `0.2.3` 被移除，`persistence.name` 回到服务键 `sessionPersistence`；`dsh-chat-archive-manager` 的删除能力形状校验仍按旧后端标签判定，于是 `deletionSupported:false`（`unsupported-persistence`）、页面删除按钮从 `0.2.3-alpha.2` 起一直禁用。修复：双标签兼容 + 单测夹具改用运行时真实值；隔离宿主实测 status 三能力全 `true`、真实归档会话删除 200（目录/trash/journal/registry 全清）、恢复 200（文件保留）。单测 82/82、打包 9 文件。已发布 `0.6.1`（三项判据通过） |
@@ -131,20 +132,43 @@
 - 本文 V3 的「已知噪声」改为指向本轮迁移。
 - **未提交、未发版**。
 
-## 当前发布记录（截至 2026-12-08）
+## V5：0.3.0 线 8 个插件发布 + `dsh-mcp-workbench` 弃用（2026-12-15）
+
+**发布**：8 个插件按跨线 minor 升版并发布（`dsh-auto-load-history@0.7.0`、`dsh-chat-archive-manager@0.7.0`、`dsh-default-tuner@0.6.0`、`dsh-default-workspace@0.6.0`、`dsh-extra-context@0.8.0`、`dsh-local-plugin-manager@0.8.0`、`dsh-sticky-user-bubble@0.8.0`、`dsh-workspace-running-indicator@0.3.0`）：每个插件一个 `feat(<scope>): 跨到 0.3.0 发布线` 提交（含 package.json 版本、CHANGELOG、文档与测试），再由 `chore(icons)`、`docs(compat)` 提交收尾；推送 main 与 8 个 `dsh-<插件>-v<版本>` tag。
+
+**工作流触发**：tag push 没有产生 Release run（GitHub 侧未看到 tag 触发的运行），改用 `gh workflow run release.yml -f tag=<tag>`；由于 `workflow_dispatch` 都落在 `github.ref=main` 的同一 concurrency 组，批量派发只会保留最后一个 pending、其余被 cancelled——改为**逐个派发并等它完成**，8 个 run 全部 success（首批被取消的 6 个是重复派发，无副作用）。
+
+**逐包核对（三项判据）**：
+
+| 包 | registry | provenance | GitHub Release |
+|---|---|---|---|
+| `dsh-auto-load-history@0.7.0` | 0.7.0 | SLSA v1 | `dsh-auto-load-history-v0.7.0` |
+| `dsh-chat-archive-manager@0.7.0` | 0.7.0 | SLSA v1 | `dsh-chat-archive-manager-v0.7.0` |
+| `dsh-default-tuner@0.6.0` | 0.6.0 | SLSA v1 | `dsh-default-tuner-v0.6.0` |
+| `dsh-default-workspace@0.6.0` | 0.6.0 | SLSA v1 | `dsh-default-workspace-v0.6.0` |
+| `dsh-extra-context@0.8.0` | 0.8.0 | SLSA v1 | `dsh-extra-context-v0.8.0` |
+| `dsh-local-plugin-manager@0.8.0` | 0.8.0 | SLSA v1 | `dsh-local-plugin-manager-v0.8.0` |
+| `dsh-sticky-user-bubble@0.8.0` | 0.8.0 | SLSA v1 | `dsh-sticky-user-bubble-v0.8.0` |
+| `dsh-workspace-running-indicator@0.3.0` | 0.3.0 | SLSA v1 | `dsh-workspace-running-indicator-v0.3.0` |
+
+- tag 命名空间：本地与远端 `git tag` 集合一致，无非 `<插件名>-v<版本>` 形状的 tag。
+
+**`dsh-mcp-workbench` 弃用**：0.3.0 的官方 `@deepseek-ai/dsh-client-ui-connectors`（插件页「连接器」标签，web profile 已启用）已内置自定义 MCP 服务器管理：列出组合内所有 MCP 行、增删改、启停、测试连接（`probe`）、`${credential:...}` 凭据、OAuth 账号、从 Codex / Claude Code 导入——覆盖本插件的核心功能（本插件仅多"手动重启"等少量差异）。处理：不再发布 0.3.0 线版本（registry 停在 0.3.0，仍是旧线门，不会匹配 0.3.0）；仓库内 README/AGENTS/CHANGELOG 标注弃用；根 AGENTS 索引标弃用；`install-all.sh` 跳过它；已用 `dsh plugin --profile web remove dsh-mcp-workbench` 从本机 profile 移除（需重启 `dsh web` 生效）。
+
+## 当前发布记录（截至 2026-12-15）
 
 | 包 | 版本 | 发布线 |
 |---|---|---|
-| `dsh-default-tuner` | `0.4.0` | `>=0.2.2-alpha.2 <0.2.3` |
-| `dsh-default-workspace` | `0.4.0` | `>=0.2.2-alpha.2 <0.2.3` |
-| `dsh-extra-context` | `0.7.0` | `>=0.2.3-alpha.2 <0.2.4`（2026-12-01 发布，设置页拖拽排序；0.6.0 跨到本条发布线） |
-| `dsh-local-plugin-manager` | `0.6.0` | `>=0.2.2-alpha.2 <0.2.3` |
-| `dsh-auto-load-history` | `0.5.0` | `>=0.2.2-alpha.2 <0.2.3` |
-| `dsh-chat-archive-manager` | `0.6.1` | `>=0.2.3-alpha.2 <0.2.4`（2026-12-08 修复 0.2.3 上永久删除被误判不可用；0.6.0 跨到本条发布线） |
-| `dsh-sticky-user-bubble` | `0.7.0` | `>=0.2.3-alpha.2 <0.2.4`（2026-12-01 发布，设置 → 通用总开关；0.6.0 为会话面板让位） |
-| `dsh-mobile-compat` | `0.5.1` | `>=0.2.0-rc.2 <0.2.1` |
-| `dsh-mcp-workbench` | `0.2.0` | `>=0.2.2-alpha.2 <0.2.3`（2026-11-12 改造为官方 mcp-manager UI；2026-11-09 首发 `0.1.0`；原名 `dsh-mcp-console`） |
-| `dsh-workspace-running-indicator` | `0.1.0` | `>=0.2.2-alpha.3 <0.2.3`（2026-11-09 首发） |
+| `dsh-auto-load-history` | `0.7.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线） |
+| `dsh-chat-archive-manager` | `0.7.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线） |
+| `dsh-default-tuner` | `0.6.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线 + 迁离弃用 stateOf） |
+| `dsh-default-workspace` | `0.6.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线） |
+| `dsh-extra-context` | `0.8.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线） |
+| `dsh-local-plugin-manager` | `0.8.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线；依赖 dsh-atomic-write `~0.3.0-rc.1`） |
+| `dsh-sticky-user-bubble` | `0.8.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线） |
+| `dsh-workspace-running-indicator` | `0.3.0` | `>=0.3.0-alpha.1 <0.3.1`（2026-12-15 跨线） |
+| `dsh-mcp-workbench` | `0.3.0` | **已弃用（2026-12-15）**：不再发布新版本；registry 停在旧线 `0.2.3` 版本，官方 `@deepseek-ai/dsh-client-ui-connectors` 已内置 MCP 管理 |
+| `dsh-mobile-compat` | `0.5.1` | `>=0.2.0-rc.2 <0.2.1`（按既定决定未处理） |
 
 发版前用 `npm view <包名> version maintainers` 复核；上表是历史快照，不是长期真相。
 
