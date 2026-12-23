@@ -14,12 +14,20 @@ globalThis.window = {
 await import('../client.js')
 
 const PRIMITIVES = {
-  Checkbox: function Checkbox() {
+  IconPauseOutlineRegular: function IconPause() {
+    return null
+  },
+  IconPlayOutlineRegular: function IconPlay() {
     return null
   },
   Switch: function Switch() {
     return null
   }
+}
+
+/** A primitives build without the menu glyphs, for the capability-fallback case. */
+const PRIMITIVES_WITHOUT_ICONS = {
+  Switch: PRIMITIVES.Switch
 }
 
 /** Effects the React stub recorded, so the driver component can be exercised. */
@@ -29,7 +37,7 @@ const reactEffects = []
  * Build the bundle's exports with a minimal module resolver.
  * @returns the client half's exported surface.
  */
-function loadBundle() {
+function loadBundle(primitives = PRIMITIVES) {
   const react = {
     createElement: (type, props, ...children) => ({ type, props, children }),
     useState: (initial) => [initial, () => {}],
@@ -41,7 +49,7 @@ function loadBundle() {
   }
   const require = (id) => {
     if (id === 'react') return react
-    if (id === '@deepseek-ai/dsh-client-ui-primitives') return PRIMITIVES
+    if (id === '@deepseek-ai/dsh-client-ui-primitives') return primitives
     throw new Error(`unexpected require: ${id}`)
   }
   return definition.factory(require)
@@ -52,9 +60,12 @@ const {
   BATCH_EVENTS,
   DRIVER_ID,
   DRIVER_SLOT,
-  HEADER_ID,
-  HEADER_ORDER,
-  HEADER_SLOT,
+  ICON_KEY_RESUME,
+  ICON_KEY_STOP,
+  MENU_ACTION,
+  MENU_ID,
+  MENU_ORDER,
+  MENU_TARGET,
   MAX_BINDING_RETRIES,
   SCROLL_SELECTOR,
   STORAGE_KEY,
@@ -998,13 +1009,14 @@ test('stops reacting once disposed', async () => {
  * Run the bundle's apply against fake client services and a fake document.
  * @returns what the mount created, registered, and disposed.
  */
-function mountBundle() {
+function mountBundle(target = bundle, options = {}) {
   const created = []
   const effects = []
   const disposers = []
   const registrations = []
   const dictionaryCalls = []
   const injectedSlots = []
+  const contributions = []
   const previousDocument = globalThis.document
   globalThis.document = {
     head: { appendChild: (tag) => created.push(tag) },
@@ -1015,7 +1027,14 @@ function mountBundle() {
     slots: {
       inject: (key, callback) => {
         injectedSlots.push(key)
-        callback()
+        const effect = callback()
+        // A generator callback is a nested effect in the real Slot system: each
+        // yielded value is one registration's disposer.
+        if (effect !== null && typeof effect[Symbol.iterator] === 'function') {
+          for (const disposer of effect) {
+            if (typeof disposer === 'function') disposers.push(disposer)
+          }
+        }
         return () => {}
       },
       register: (options, component) => {
@@ -1030,7 +1049,9 @@ function mountBundle() {
       register: (ns, dicts) => {
         dictionaryCalls.push({ ns, dicts })
         return () => {}
-      }
+      },
+      bind: (ns) => (key) => `${ns}/${key}`,
+      subscribe: () => () => {}
     },
     effect: (callback, label) => {
       effects.push(label)
@@ -1040,51 +1061,55 @@ function mountBundle() {
       return finalDisposer
     }
   }
+  if (!options.withoutContextMenus) {
+    ctx.contextMenus = {
+      register: (contribution) => {
+        contributions.push(contribution)
+        return () => {}
+      }
+    }
+  }
   try {
-    bundle.apply(ctx)
+    target.apply(ctx)
   } finally {
     if (previousDocument === undefined) delete globalThis.document
     else globalThis.document = previousDocument
   }
-  return { created, effects, disposers, registrations, dictionaryCalls, injectedSlots }
+  return { created, effects, disposers, registrations, dictionaryCalls, injectedSlots, contributions }
 }
 
-test('exports a client plugin that mounts the loader and the preference row', () => {
-  assert.deepEqual(bundle.inject, ['slots', 'sessions', 'locale'])
+test('exports a client plugin that mounts the loader, the menu action and the preference row', () => {
+  assert.deepEqual(bundle.inject, ['slots', 'sessions', 'locale', 'contextMenus'])
   assert.equal(typeof bundle.apply, 'function')
   assert.equal(definition.id, 'dsh-auto-load-history')
 
-  const { created, effects, disposers, registrations, dictionaryCalls, injectedSlots } = mountBundle()
+  const mounted = mountBundle()
+  const { created, effects, disposers, registrations, dictionaryCalls, injectedSlots, contributions } = mounted
   assert.equal(created.length, 1)
   assert.equal(created[0].dataset.plugin, 'dsh-auto-load-history')
   assert.match(created[0].dataset.pluginCss, /^dsh-auto-load-history\//u)
   assert.match(created[0].textContent, /dshalh_row/u)
-  assert.match(created[0].textContent, /dshalh_header/u)
   assert.equal(dictionaryCalls.length, 1)
   assert.equal(dictionaryCalls[0].ns, 'dsh-auto-load-history')
-  assert.equal(typeof dictionaryCalls[0].dicts.zh['row.title'], 'string')
-  assert.equal(typeof dictionaryCalls[0].dicts.en['row.title'], 'string')
+  for (const key of ['row.title', 'row.description', 'row.switch', 'menu.stop', 'menu.resume']) {
+    assert.equal(typeof dictionaryCalls[0].dicts.zh[key], 'string', `zh dictionary lacks ${key}`)
+    assert.equal(typeof dictionaryCalls[0].dicts.en[key], 'string', `en dictionary lacks ${key}`)
+  }
   assert.deepEqual(effects, [
     'dsh-auto-load-history: styles',
     'dsh-auto-load-history: dictionaries',
     'dsh-auto-load-history: history loader',
-    'dsh-auto-load-history: preference sync'
+    'dsh-auto-load-history: preference sync',
+    'dsh-auto-load-history: header menu action'
   ])
-  assert.deepEqual(injectedSlots, [DRIVER_SLOT, HEADER_SLOT, 'settings.general.item'])
-  assert.equal(registrations.length, 3)
+  assert.deepEqual(injectedSlots, [DRIVER_SLOT, 'contextMenu.icon', 'settings.general.item'])
+  // driver + two keyed glyphs + the settings row
+  assert.equal(registrations.length, 4)
   const driver = registrations.find((registration) => registration.options.name === DRIVER_SLOT)
   assert.equal(driver.options.id, DRIVER_ID)
   assert.equal(driver.options.order, 0)
-  const header = registrations.find((registration) => registration.options.name === HEADER_SLOT)
-  assert.equal(header.options.id, HEADER_ID)
-  // List slots require an id; a plugin contribution must not interleave with the
-  // shipped header occupants (session panel -10, liveshare -7, schedule -5).
-  assert.ok(header.options.order >= 100, `header order ${String(header.options.order)} is not after every shipped occupant`)
-  assert.equal(header.options.locale, 'dsh-auto-load-history')
-  const headerFace = header.options.inject()
-  assert.equal(headerFace.getEnabled(), true)
-  assert.equal(typeof headerFace.subscribeEnabled, 'function')
-  assert.equal(typeof headerFace.setEnabled, 'function')
+  const icons = registrations.filter((registration) => registration.options.name === 'contextMenu.icon')
+  assert.deepEqual(icons.map((registration) => registration.options.key), [ICON_KEY_STOP, ICON_KEY_RESUME])
   const row = registrations.find((registration) => registration.options.name === 'settings.general.item')
   assert.equal(row.options.id, 'dsh-auto-load-history')
   assert.equal(row.options.order, 110)
@@ -1093,6 +1118,7 @@ test('exports a client plugin that mounts the loader and the preference row', ()
   assert.equal(injected.getEnabled(), true)
   assert.equal(typeof injected.subscribeEnabled, 'function')
   assert.equal(typeof injected.setEnabled, 'function')
+  assert.equal(contributions.length, 1)
   for (const disposer of disposers) disposer()
 })
 
@@ -1145,57 +1171,71 @@ test('renders the preference row as a shipped switch after every shipped row', (
   for (const disposer of disposers) disposer()
 })
 
-test('the header toggle is a shipped checkbox in the utilities cluster, not the actions cluster', () => {
-  const { registrations, disposers } = mountBundle()
-  // `.titleCluster` is the breadcrumb's box: `flex: 1`, `overflow: clip`, and a mask
-  // fade at its trailing edge, so a control seated in the actions slot competes with
-  // the Session title for width and can be clipped. The utilities cluster beside the
-  // More launcher is where DSH seats the other Session tools.
-  assert.equal(HEADER_SLOT, 'conversation.session.header.utilities')
-  const inActions = registrations.filter(
-    (registration) => registration.options.name === DRIVER_SLOT && registration.component !== undefined
-  )
-  assert.equal(inActions.length, 1, 'only the invisible driver may sit in the actions slot')
-  const header = registrations.find((registration) => registration.options.name === HEADER_SLOT)
-  assert.ok(header, 'no occupant registered in the header utilities slot')
-  const writes = []
-  const element = header.component({
-    getEnabled: () => true,
-    subscribeEnabled: () => () => {},
-    setEnabled: (next) => writes.push(next),
-    t: (key) => key
-  })
-  // The control is the shipped primitive, not a hand-rolled button.
-  assert.equal(element.type, PRIMITIVES.Checkbox)
-  assert.equal(element.props.checked, true)
-  assert.equal(element.props.label, 'header.label')
-  assert.equal(element.props.title, 'header.on')
-  element.props.onChange(false)
-  assert.deepEqual(writes, [false])
-  const offElement = header.component({
-    getEnabled: () => false,
-    subscribeEnabled: () => () => {},
-    setEnabled: (next) => writes.push(next),
-    t: (key) => key
-  })
-  assert.equal(offElement.props.checked, false)
-  assert.equal(offElement.props.title, 'header.off')
-  offElement.props.onChange(true)
-  assert.deepEqual(writes, [false, true])
+test('contributes one toggle row to the Session header More launcher', () => {
+  const { contributions, disposers } = mountBundle()
+  const [contribution] = contributions
+  assert.equal(contribution.id, MENU_ID)
+  assert.equal(contribution.target, MENU_TARGET, 'the row belongs to the Session header launcher')
+  // Shipped `sessionHeader` contributors run 100 (log export) / 200 (session id) /
+  // 600 (feedback); a plugin contribution starts at 100 and must not collide.
+  assert.ok(contribution.order >= 100, `menu order ${String(contribution.order)} is not after every shipped contributor`)
+  assert.equal(contribution.order, 300)
+  const actions = contribution.resolve({ sessionId: 'session-9' }, new AbortController().signal)
+  assert.equal(actions.length, 1)
+  const [action] = actions
+  assert.equal(action.id, MENU_ACTION)
+  // The row states the action it performs, so the label follows the current state.
+  assert.equal(action.label, 'dsh-auto-load-history/menu.stop')
+  assert.equal(action.icon.key, ICON_KEY_STOP)
+  assert.equal(typeof action.run, 'function')
+  action.run()
+  const resumed = contribution.resolve({ sessionId: 'session-9' }, new AbortController().signal)
+  assert.equal(resumed[0].label, 'dsh-auto-load-history/menu.resume')
+  assert.equal(resumed[0].icon.key, ICON_KEY_RESUME)
+  resumed[0].run()
+  assert.equal(contribution.resolve({ sessionId: 'session-9' }, new AbortController().signal)[0].label, 'dsh-auto-load-history/menu.stop')
+  // Re-resolution sources keep the open popup honest: the preference store and locale.
+  const sources = contribution.observe({ sessionId: 'session-9' })
+  assert.equal(sources.length, 2)
+  for (const source of sources) assert.equal(typeof source.subscribe, 'function')
   for (const disposer of disposers) disposer()
 })
 
-test('the header checkbox and the settings row drive one preference', () => {
-  const { registrations, disposers } = mountBundle()
-  const header = registrations.find((registration) => registration.options.name === HEADER_SLOT).options.inject()
+test('the menu row and the settings row drive one preference', () => {
+  const { contributions, registrations, disposers } = mountBundle()
   const row = registrations.find((registration) => registration.options.name === 'settings.general.item').options.inject()
-  // Same face: the header toggle is not a per-view copy of the preference.
-  assert.equal(header.getEnabled, row.getEnabled)
-  assert.equal(header.subscribeEnabled, row.subscribeEnabled)
-  assert.equal(header.setEnabled, row.setEnabled)
-  header.setEnabled(false)
-  assert.equal(row.getEnabled(), false)
+  const [contribution] = contributions
+  assert.equal(row.getEnabled(), true)
+  contribution.resolve({ sessionId: 'session-9' }, new AbortController().signal)[0].run()
+  assert.equal(row.getEnabled(), false, 'the menu row must write the same stored preference')
   row.setEnabled(true)
-  assert.equal(header.getEnabled(), true)
+  assert.equal(contribution.resolve({ sessionId: 'session-9' }, new AbortController().signal)[0].label, 'dsh-auto-load-history/menu.stop')
   for (const disposer of disposers) disposer()
+})
+
+test('stays useful when the composition has no context menu or no menu glyphs', () => {
+  // No `contextMenus` service (older or reduced composition): the menu contribution
+  // is skipped, and the paging plus the settings row keep working.
+  const withoutMenu = mountBundle(bundle, { withoutContextMenus: true })
+  assert.deepEqual(withoutMenu.contributions, [])
+  assert.equal(withoutMenu.injectedSlots.includes('contextMenu.icon'), true)
+  assert.deepEqual(withoutMenu.effects, [
+    'dsh-auto-load-history: styles',
+    'dsh-auto-load-history: dictionaries',
+    'dsh-auto-load-history: history loader',
+    'dsh-auto-load-history: preference sync'
+  ])
+  assert.ok(withoutMenu.registrations.some((registration) => registration.options.name === 'settings.general.item'))
+  for (const disposer of withoutMenu.disposers) disposer()
+
+  // Primitives without those icon names: no keyed glyph is registered, and the row
+  // still resolves — without an `icon` field rather than one pointing at nothing.
+  const bareBundle = loadBundle(PRIMITIVES_WITHOUT_ICONS)
+  const bare = mountBundle(bareBundle)
+  assert.equal(bare.injectedSlots.includes('contextMenu.icon'), false)
+  assert.equal(bare.registrations.filter((registration) => registration.options.name === 'contextMenu.icon').length, 0)
+  const [action] = bare.contributions[0].resolve({ sessionId: 'session-9' }, new AbortController().signal)
+  assert.equal(action.icon, undefined)
+  assert.equal(action.label, 'dsh-auto-load-history/menu.stop')
+  for (const disposer of bare.disposers) disposer()
 })

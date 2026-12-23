@@ -7,9 +7,9 @@
 1. 在会话作用域 list slot `conversation.session.header.actions` 里放一个渲染 `null` 的驱动组件，从 slot props 拿到当前显示的 `sessionId`；
 2. 订阅该会话的生命周期快照，用公开的 `SessionFace.loadThrough(seq)`（回退 `SessionFace.loadOlder()`）分批把整段历史拉完，并在每批落地后锚定住读者的阅读位置；
 3. 在 `settings.general.item` 注册一行偏好（标题 + 说明 + 官方 `Switch` 开关）；
-4. 在 `conversation.session.header.utilities`（会话顶栏右侧工具区）注册一个官方 `Checkbox`（0.8.0 起），让读者在阅读处直接关掉/开回自动加载。
+4. 向会话顶栏「⋯」More 启动器的菜单贡献一行动作（0.8.0 起）：开着时「停止自动加载历史」、关着时「继续自动加载历史」，让读者在阅读处一处点掉/点回。
 
-3 与 4 是**同一个偏好 face**：`{ getEnabled, subscribeEnabled, setEnabled }` 由同一个 `createPreferenceStore` 提供，两处 `inject()` 返回的是同一组函数引用（`test/client.test.js` 有守卫）。所以不存在"顶栏关了、设置页还显示开"这种分叉，也不需要同步逻辑——两处都 `useSyncExternalStore` 订阅同一个 store。
+3 与 4 是**同一份偏好**：菜单动作的 `run` 与设置行的 `setEnabled` 都写同一个 `createPreferenceStore`，菜单的 `resolve` 每次打开都读当前值（`test/client.test.js` 有守卫）。所以不存在"菜单里关了、设置页还显示开"这种分叉，也不需要同步逻辑。
 
 不替换核心会话视图、消息 renderer、Slot occupant，也不改 DSH 源码。
 
@@ -41,8 +41,8 @@ slot 是**契约内**的公开路径；读 `uiWorkspace.selection`（persistent 
 | `ISession.loadThrough(seq): Promise<void>` | 同文件 `:140`（实现 `session.js:338`，结算 `prependWindow` 在 `:392`） | **旧版本主路径**（无 `consumeOlder` 时）：Controller 内部按 JUMP 页（`{ maxMessages: 500, turnWindow: { minMessages: 200, minTurns: 2 } }`，即每页至少 200 条且至少 2 个 turn、最多 500 条）prepend 到覆盖 `seq`；插件传 `head - BATCH_EVENTS` 实现分批（详见「运行模型」）。调用不可中断，失败会跳出循环并 resolve；普通 `loadOlder` 正在飞时直接 resolve（插件本就等待，无影响） |
 | `SessionSnapshot.openState/removed/hasMore/loadingOlder` | 同包 `lib/types/client/contract/snapshot.d.ts:68-72` | 驱动状态机 |
 | 会话作用域 list slot `conversation.session.header.actions` | `dsh-client-ui-conversation/lib/client.js:18268` 声明、`:16502` 渲染（0.1.7 时是 `:18191`/`:16425`） | **唯一的身份来源**：slot props 注入 `sessionId`（`SessionStandardProps`，经 `dsh-client-ui-session` 的 `props: { sessionId: binding.sessionId }` 座位落到 occupant，`session/client.js:128`）；list slot 直接渲染 occupant，渲染 `null` 无 DOM |
-| 会话作用域 list slot `conversation.session.header.utilities`（顶栏右侧工具区，勾选框落点） | `dsh-client-ui-conversation/src/client/apply.ts:460` 声明（`{ kind: 'list', scope: 'session' }`）、`src/client/skeleton/ConversationSession.tsx:219` 渲染（0.3.0-rc.4） | 顶栏 `Checkbox` 的落点，与 More 启动器同一个 cluster，因此该 cluster 永不为空；内置 occupant：session panel −10、live share −7、schedule −5，第三方插件 `dsh-session-find` 用 60，插件贡献从 **100** 起 |
-| `Checkbox`（`@deepseek-ai/dsh-client-ui-primitives`） | `src/client/Checkbox.tsx`，props `{ checked, onChange, label, disabled?, title?, className? }` | 顶栏控件；label 是可见+无障碍名，`title` 是 hover 说明，`className` 只用于摆放（我们的 `.dshalh_header` 只防换行）。primitives 是平台静态 seed 的词，`require` 直接命中 |
+| `ctx.contextMenus.register({ id, target, order, observe?, resolve })` | `dsh-client-ui-context-menu/src/client/types.ts`（`MenuContribution`/`MenuAction`），服务名 `contextMenus`（`exports.inject` 里必须列） | 「⋯」菜单的**唯一贡献路径**：`target: 'sessionHeader'`（顶栏 More 启动器的 target kind，见 `ConversationSession.tsx` 的 `renderFactorySlot('contextMenu.button', {target:{kind:'sessionHeader',…}})`）。`MenuAction` 只有 `id/label/icon/disabled/danger/separatorBefore/run`，**没有 `checked`**，所以开关状态写进行为标签里；`observe` 返回带 `subscribe()` 的源（本插件传 `[locale, preference]`），菜单开着时会重解析 |
+| keyed slot `contextMenu.icon`（`{ kind:'keyed', scope:'root', inline: true, owner:{ icon } }`） | `dsh-client-ui-context-menu/src/client/index.ts:41` 声明（由 `shell.overlay` 那个 entry 的 `children` 带出）、`View.tsx:28` 按 `action.icon.key` 渲染 | 图标按 key 取，key 由贡献者自己命名（`dsh-auto-load-history.stop` / `.resume`）。注册用 `slots.inject('contextMenu.icon', function*(){ yield slots.register({name,key}, Icon) })`——生成器回调被当作嵌套 effect 跑（`dsh-client-ui-renderer/src/client/registry.ts:260` 注释），声明不出现就一个都不注册 |
 | `ctx.sessions.binding(id).session` / `.eventSource` | 同包 `lib/types/client/sessions/service.d.ts:76-83`（`sessionId`/`session`/`eventSource`） | 会话面 + 事件窗口（只读窗口头 seq 作为进度信号）；id 由 slot 给出 |
 | `ctx.slots.inject(name, register)` 等待声明 | `dsh-client-ui-slots` 的声明表 | 注册两类落点；`dsh.client.inject` 因此必列 conversation 与 settings-general 两个包 |
 | `settings.general.item`（list / root，需 `id`） | `dsh-client-ui-settings-general` 的 `settings.section` entry 声明（`client.js:1177`，`{ kind: 'list', scope: 'root' }`） | 偏好行落点 |
@@ -58,7 +58,7 @@ slot 是**契约内**的公开路径；读 `uiWorkspace.selection`（persistent 
 
 **`0.3.0-rc.1`（2026-12-14，跨发布线）**：兼容线换成 `>=0.3.0-alpha.1 <0.3.1`，逐版本核对 `0.3.0-rc.1`。逐包比对（0.2.3-alpha.4 → 0.3.0-rc.1）：`dsh-api-session-controller` 的 `loadOlder`/`consumeOlder`/`loadThrough`/`historyLoadStatus`/`hasMore`/`SessionSnapshot` 仍在，本版只把 `SessionSnapshot.removed` 改为可复位、transient chunk 不再标脏，不触及分页状态机；`conversation.session.header.actions` 槽、`settings.general.item` 与 `[data-conversation-scroll]` 未变。业务代码未改，只换版本门、测试与本文。单测 40/40、`publish:check` 通过；隔离宿主启动图含本包、设置「会话历史」行与样式注入正常、0 控制台报错。**未覆盖**：真机长会话的帧间隔与锚点实测。
 
-**`0.3.0-rc.4`（2026-12-23，同线例行，源码级）**：新增顶栏勾选框时在该版实际安装里重读了新用到的一切：`dsh-client-ui-conversation/src/client/apply.ts:460` 仍声明 `conversation.session.header.utilities`（list/session）并在 `ConversationSession.tsx:219` 渲染；内置 occupant order 仍是 −10/−7/−5，`header.corner` 仍是 single；`dsh-client-ui-primitives` 的 `Checkbox` 导出与 props 未变。原有契约（分页 API、驱动 slot、`settings.general.item`、`[data-conversation-scroll]`）未触及。**未覆盖**：本版还没在该版上做过真机渲染核对（用户机器装的是 registry 上的 `0.7.0`，profile 依赖换成 `0.8.0` 需要重启 `dsh web`），因此 `0.3.0-rc.4` **暂不列入 `VERIFIED_DSH_VERSIONS`**；用户跑通后按四处同源清单补列。
+**`0.3.0-rc.4`（2026-12-23，同线例行，源码级）**：新增「⋯」菜单动作时在该版实际安装里重读了新用到的一切：`ctx.contextMenus.register` 的 `MenuContribution`/`MenuAction` 字段（确认**没有** checked/selected 通道：`View.tsx` 只传 `items`/`footer`/`onSelect`，不传 `selectedId`）；`sessionHeader` 这个 target 的贡献者 order 只有 100（`dsh-session-log-export` 导出）/200（`dsh-client-ui-workspace` 会话 ID）/600（反馈）；keyed slot `contextMenu.icon` 的声明与按 key 渲染；`locale.bind(ns)` 与 `LocaleRuntime.subscribe`；primitives 客户端入口确实导出 `IconPauseOutlineRegular`/`IconPlayOutlineRegular`。原有契约（分页 API、驱动 slot、`settings.general.item`、`[data-conversation-scroll]`）未触及。**未覆盖**：本版还没在该版上做过真机渲染核对（用户机器装的是 registry 上的 `0.7.0`，profile 依赖换成 `0.8.0` 需要重启 `dsh web`），因此 `0.3.0-rc.4` **暂不列入 `VERIFIED_DSH_VERSIONS`**；用户跑通后按四处同源清单补列。
 
 **`0.2.3-alpha.2`（2026-11-26，跨发布线）**：兼容线整体换成 `>=0.2.3-alpha.2 <0.2.4`，逐版本核对 `0.2.3-alpha.2`。契约复核：`loadThrough` / `loadOlder` / `hasMore` / `loadingOlder` / `consumeOlder` / `deferConsumption` / `historyLoadStatus` / `historyWasPartial` 与 `SessionSnapshot` 仍在；会话作用域 list slot `conversation.session.header.actions`（list/session）仍由 `dsh-client-ui-conversation` 声明并渲染；`settings.general.item` 与 `[data-conversation-scroll]` 未变。Host 半体仍是纯版本门（无路由、无 `requestRejection` 依赖）。单测 40/40、打包 8 文件全过。**未覆盖**：真机长会话的帧间隔与锚点实测（需要真实长会话）。
 
@@ -92,23 +92,21 @@ slot 是**契约内**的公开路径；读 `uiWorkspace.selection`（persistent 
 
 `localStorage['dsh-auto-load-history.enabled']`，默认 `true`；`typeof localStorage` 守卫 + 读写 try/catch（拒绝/配额都不影响内存值）。选 localStorage 而非 settings namespace：这是**浏览器端阅读习惯**，DSH 自己的客户端偏好（会话草稿、transcript 宽度）也用 localStorage；同时避免依赖 `@deepseek-ai/schemastery`（Host 半体在 profile 里解析不到该包）以及跨插件读 `ui-chat` 私有命名空间。`storage` 事件让多标签页保持一致。
 
-## 顶栏开关落在哪个 cluster（0.8.0）
+## 「⋯」菜单动作而不是顶栏控件（0.8.0）
 
-顶栏那一行有三个可贡献的落点，只有 `conversation.session.header.utilities` 合适：
+开发过程中先做过一版会话顶栏的 `Checkbox`（落在 `conversation.session.header.utilities`），用户反馈界面上看不到并要求改到「⋯」里（**注意**：那次反馈时用户跑的仍是 registry 的 `0.7.0`，没装过这一版，所以「看不到」的直接原因没有查实；改位置是用户的明确决定，不是对那个原因的结论）。这一簇本身也确实不理想：`hideChrome`（空白会话）时整块不渲染，有会话时挤在标题行尾端跟会话面板/直播/日程按钮抢位置。0.8.0 定稿为向会话顶栏**已有**的「⋯」More 启动器贡献一行动作：那里本来就是会话级操作的归宿（复制/下载日志、会话 ID、反馈），发现性和排布都归 DSH。
 
-- `conversation.session.header.actions`：渲染在 `.titleCluster` **内部**（`ConversationSession.tsx:214`），那个盒子是面包屑自己的容器——`flex: 1` + `overflow: clip` + 尾端 mask 渐隐（`ConversationRoot.module.css:91-102`）。往塞进去的控件会跟会话标题抢宽度，长标题时被裁掉/渐隐；DSH 在那里只放贴标题的标签（agent preset 芯片，order −10）。本插件在这个 slot 里只放**渲染 `null` 的驱动组件**（不产生 DOM，不受影响）。
-- `conversation.session.header.corner`：`kind: 'single'`，只能有一个 occupant，且被窗口 chrome 占着。
-- `conversation.session.header.utilities`：标题行尾端、More 启动器左边的工具区，DSH 自己的会话面板/直播/日程按钮都在这里，第三方 `dsh-session-find`（60）也在这里——用户截图圈的正是这一簇。**order 100**（插件贡献 ≥ 100 的约定，见根 `AGENTS.md`），排在全部内置与第三方 occupant 之后。
+- **状态写进行为标签**：`MenuAction` 没有 checked/selected 通道（见上表），所以开着时该行是「停止自动加载历史」，关着时是「继续自动加载历史」——读起来就是按下去会发生什么，也不需要插件自绘菜单行。
+- **图标按能力取**：`icon: { key }` 指向自己注册的 keyed 图标（stop→`IconPauseOutlineRegular`，resume→`IconPlayOutlineRegular`）。这两个名字从 primitives 的客户端入口按 `?? null` 取；名字不在就不注册图标、也不带 `icon` 字段，行仍然可用（根 `AGENTS.md` 的「按能力取资源」）。
+- **order 300**：内置贡献是 100 / 200 / 600（0.3.0-rc.4 实测），插件贡献从 100 起；300 排在复制/下载/会话 ID 之后、反馈之前，且不与已安装第三方插件相撞。
+- **`observe: () => [locale, preference]`**：菜单开着时，语言切换或偏好变化（另一处改的）都会重解析，标签不会 stale。registry 只用 `subscribe()`，所以我们的 store 直接就能当源。
+- **落点缺失时 fail closed**：`ctx.contextMenus?.register` 不存在（更老或裁剪掉的组成）就完全不注册菜单动作，分页与设置行照常；`contextMenus` 已进 client `inject` 与 `package.json#dsh.client.inject`。
 
-`hideChrome`（空白会话/hero）时 `titleRow` 里这两簇**都不渲染**（`ConversationSession.tsx:156`），驱动组件也在其中——空白会话没有历史可补，不构成缺口；一旦有会话身份，两簇一起回来，勾选框与驱动同时在场。
-
-`Checkbox` 是 primitives 的官方控件（自带 16px 方框、勾选/半选样式、focus ring），插件不写任何控件样式；样式表里唯一的顶栏规则是 `.dshalh_header{white-space:nowrap;flex:none}`，防止簇内的文字在窄窗口里换行（cluster 本身是 `display:flex; gap:8px`，控件天然按内容宽度排）。
-
-**升级 DSH 后除了原来的契约表，还要重读这一簇的内置 order**（会话面板/liveshare/schedule 的负值与可能的内置正值），确认 100 仍然排在它们之后。
+升级 DSH 后要重读的是：`MenuAction` 的字段（有没有新增 checked）、`sessionHeader` 贡献者的 order 集合、`contextMenu.icon` 的 key 规则与 primitives 的图标名。
 
 ## 样式与设置行
 
-CSS 文本按核心 `TranscriptViewRow.module.css` / `PermissionRow.module.css` 的同一套声明复刻（`.dshalh_row/rowText/title/desc`），只用 `--dsw-alias-*` token；`<style data-plugin-css="dsh-auto-load-history/preference.css">`（0.8.0 起改名，因为这张表同时服务设置行与顶栏控件）挂在 head，卸载时移除。控件都是 `@deepseek-ai/dsh-client-ui-primitives` 的官方原语——设置行是 `Switch`（`{ checked, onChange, label }`，36×20、`aria-checked` 驱动配色），顶栏是 `Checkbox`（16px 方框 + 可见文字标签），插件**不写任何控件样式**、也不自绘按钮或菜单——与 `dsh-extra-context` 的两个开关同款；`package.json#dsh.client.inject` 因此不必单列 primitives——它是浏览器**平台静态 seed** 的词之一，`require` 直接命中 seed，不依赖 boot graph 里有没有别的包带它。
+CSS 文本按核心 `TranscriptViewRow.module.css` / `PermissionRow.module.css` 的同一套声明复刻（`.dshalh_row/rowText/title/desc`），只用 `--dsw-alias-*` token；`<style data-plugin-css="dsh-auto-load-history/AutoLoadHistoryRow.css">` 挂在 head，卸载时移除。控件是 `@deepseek-ai/dsh-client-ui-primitives` 的官方 `Switch`（`{ checked, onChange, label }`，36×20、`aria-checked` 驱动配色），插件**不写任何控件样式**、也不自绘按钮或菜单——与 `dsh-extra-context` 的两个开关同款；`package.json#dsh.client.inject` 因此不必单列 primitives——它是浏览器**平台静态 seed** 的词之一，`require` 直接命中 seed，不依赖 boot graph 里有没有别的包带它。
 
 行顺序 `order: 110`（插件设置入口一律 ≥ 100，排在 DSH 自带项之后）。**别再按“紧挨它服务的那个选项”去取 order**（0.1.4 用的是 13，插在 transcript-view 12 与 composer-enter 20 中间，被用户要求改到内置项之后），约定见根 `AGENTS.md` 的 Slot 章节。
 
@@ -131,7 +129,7 @@ CSS 文本按核心 `TranscriptViewRow.module.css` / `PermissionRow.module.css` 
 - 读者意图靠 `USER_INTENT_EVENTS` 判断（document 捕获阶段、passive）：滚动条拖动会触发 `pointerdown`、点击会话内容也算，因此"点了某处之后又不在底部"会让位（可接受：读者确实在交互）；反过来，非常规的视口驱动方式（脚本滚动、DSH 自身的滚动）一律不算读者意图，插件继续补齐而不是停住——宁可补完，也不要停在半路。
 - 进度信号依赖 `binding.eventSource` 的窗口头；取不到时不结算停滞（`advanceStall` 原样返回），此时完全靠 `hasMore` 变化驱动，最坏情况是补不齐而不是死循环。
 - 不读 `ui-chat.transcriptView`：行为与排版无关（普通排版下把历史带起来也无害），避免跨插件读私有设置命名空间。
-- 顶栏勾选框与驱动组件都挂在 `dsh-client-ui-conversation` 的会话作用域 slot 上；`hideChrome`（空白会话）时整个 `titleRow` 内容不渲染，两簇都缺席——不构成缺口（空白会话无历史），但也意味着**顶栏控件不是全局的**，它随会话身份出现。窄窗口里 `headerUtilities` 是 `flex:none`，被裁短的是 `.titleCluster` 里的标题。
+- 「⋯」菜单动作挂在会话顶栏的 More 启动器上：空白会话（`hideChrome`）没有那条标题行，也就没有这个入口——不构成缺口（没有历史可补），但意味着它**不是全局开关**，全局入口只有设置 → 通用那一行。
 - 身份依赖 `conversation.session.header.actions` 这一 slot 声明：DSH 若删掉该 slot 或改其 scope，`slots.inject` 回调不再触发、驱动组件永不挂载，插件会**静默失效**（不报错）——这是加载能力检查之外唯一的硬依赖，升级时必须连同上表一起复核。
 - 补齐完成瞬间 DSH 会折叠所有已关闭回合，内容高度骤降（实测 `130794px → 56250px`），读者在中部阅读时仍会感到一次收缩；这是 DSH 的渲染行为，插件只能保证折叠后回到同一个锚点行。
 - 锚点补偿的测量方式会影响结论：**读锚点与开始逐帧采样必须在同一个任务里**。分两次 CDP 求值（中间隔一帧）时，补齐途中的滚动已经在两次往返之间发生，采到的基准会带一个恒定偏移（实测 400px），看起来像"补偿漂移"，其实是被测对象的正常滚动。另外「每帧把视口强推回同一比例」会把 DSH 的 follow-tail 与补偿合成在一起（详见 0.2.0-rc.2 那节的测量说明）。
@@ -157,7 +155,7 @@ npm run publish:check     # check + test + pack:check
 ./install.sh
 ```
 
-单元测试覆盖（42 个；跨线时新增一条四处同源守卫，2026-10-19 新增一条「补偿落在落地当帧」）；偏好解析/降级、底部判定、停滞计分、状态机判定矩阵（含"不在底部但读者没驱动过视口仍 page"与"读者滚动中且不在底部才 defer"）、窗口头防御读取、**首批只拉 `BATCH_EVENTS` 条、整段历史分多批拉完**、**小会话一批即完（`loadThrough` 只调一次）**、**rc.2 延迟分页（取回不提交、在调度槽消费；消费被拒后重取）**、**无 `loadThrough` 时回退逐页 `loadOlder`**、关→开恢复、**进行中的运行不被偏好关闭打断、但不再发起新运行**、读者滚动离底后 defer 再回底恢复、**停手后（`READER_IDLE_MS`）自动恢复**、**重新 attach 不继承上一次的读者意图**、**批落地后按锚点行位移修正 `scrollTop`**、**补偿先同步落一次再在随后两帧复验（且复验是空操作，不会二次修正）**、停滞 3 次运行后放弃、`openState` 未开时等待、加载能力全缺时惰性、未 retain 身份的绑定重试、身份切换（attach/detach，含 id 不匹配的解绑不生效）、reject/同步抛错后重试到停滞上限、dispose 后不再动作（已发起的运行让它跑完）、apply 的注册（两类落点）与清理标签、驱动组件挂载/卸载调用 attach/detach、**设置行必须是官方 `Switch` 且 order ≥ 100**（自绘按钮/Menu/把 order 调回 13 都会变红）、**顶栏控件必须是官方 `Checkbox`、落在 `…header.utilities` 而不是 `…header.actions`、order ≥ 100**（改成自绘按钮、挪进 titleCluster、或把 order 调到内置项之间都会变红）、**顶栏与设置行必须是同一组偏好函数引用**、**用户可见文案（`package.json#description`/README/PUBLISHING/client 字典）不得再声称服务于折叠**（把 0.1.5 那句旧描述写回 `description` 就会变红，2026-09-23 实测验证过这条守卫）。harness 用 `loadThrough` 模拟 Controller 的连续 prepend（每页一个宏任务，贴近真实往返，并尊重传入的目标 seq），并支持 `advance: false` 模拟"请求没推进窗口"。
+单元测试覆盖（43 个；跨线时新增一条四处同源守卫，2026-10-19 新增一条「补偿落在落地当帧」）；偏好解析/降级、底部判定、停滞计分、状态机判定矩阵（含"不在底部但读者没驱动过视口仍 page"与"读者滚动中且不在底部才 defer"）、窗口头防御读取、**首批只拉 `BATCH_EVENTS` 条、整段历史分多批拉完**、**小会话一批即完（`loadThrough` 只调一次）**、**rc.2 延迟分页（取回不提交、在调度槽消费；消费被拒后重取）**、**无 `loadThrough` 时回退逐页 `loadOlder`**、关→开恢复、**进行中的运行不被偏好关闭打断、但不再发起新运行**、读者滚动离底后 defer 再回底恢复、**停手后（`READER_IDLE_MS`）自动恢复**、**重新 attach 不继承上一次的读者意图**、**批落地后按锚点行位移修正 `scrollTop`**、**补偿先同步落一次再在随后两帧复验（且复验是空操作，不会二次修正）**、停滞 3 次运行后放弃、`openState` 未开时等待、加载能力全缺时惰性、未 retain 身份的绑定重试、身份切换（attach/detach，含 id 不匹配的解绑不生效）、reject/同步抛错后重试到停滞上限、dispose 后不再动作（已发起的运行让它跑完）、apply 的注册（两类落点）与清理标签、驱动组件挂载/卸载调用 attach/detach、**设置行必须是官方 `Switch` 且 order ≥ 100**（自绘按钮/Menu/把 order 调回 13 都会变红）、**「⋯」菜单动作必须 target `sessionHeader`、order 300（≥100 且不与内置 100/200/600 相撞）、标签随状态翻转、`run` 写的是同一份偏好**（把 order 挪进内置项之间、或让菜单动作写一份独立状态都会变红）、**没有 `contextMenus` 服务或没有那两个图标名时仍要能降级**（去掉 `?? null` 兜底就会变红）、**用户可见文案（`package.json#description`/README/PUBLISHING/client 字典）不得再声称服务于折叠**（把 0.1.5 那句旧描述写回 `description` 就会变红，2026-09-23 实测验证过这条守卫）。harness 用 `loadThrough` 模拟 Controller 的连续 prepend（每页一个宏任务，贴近真实往返，并尊重传入的目标 seq），并支持 `advance: false` 模拟"请求没推进窗口"。
 
 历次浏览器实测数据（`0.1.6-alpha.2` / `0.1.7-rc.2` / `0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.2-alpha.2`）见 [`docs/compat-log.md`](../docs/compat-log.md)：当前轮的判据、数据与仪器自身的两个坑在 J6。
 

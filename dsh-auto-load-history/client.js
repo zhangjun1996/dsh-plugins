@@ -4,9 +4,9 @@
 // `hasMore` through the top "Load earlier" button or a turn-rail jump, so a long
 // Session opens with just the tail of the conversation and the reader has to page
 // backwards by hand to reach anything older. This plugin automates that paging
-// through the public client Session face and exposes the preference in two places:
-// a checkbox in the Session header (the reader's own chrome, one click away while
-// reading) and the Settings → General row — both bound to one stored preference.
+// through the public client Session face and exposes the preference in two places
+// bound to one stored value: an action in the Session header's ⋯ More launcher
+// (one click away while reading) and the Settings → General row.
 //
 // Which Session is being viewed is a view-owned fact: the client Controller
 // stopped publishing a `current` selection in its list snapshot (0.1.6-alpha.2),
@@ -23,7 +23,12 @@ window.__ModuleLoader__.load({
     // The switch is the shell's own control (`<button role="switch" aria-checked>`:
     // 36x20 track, brand colour when on), so the row looks native without owning any
     // control styling — the same reason every shipped General row uses a primitive.
-    const { Checkbox, Switch } = require('@deepseek-ai/dsh-client-ui-primitives')
+    // The ⋯ action carries a leading glyph, so its icon components are asked for by
+    // capability: a primitives build without these names simply yields no icon.
+    const primitives = require('@deepseek-ai/dsh-client-ui-primitives')
+    const { Switch } = primitives
+    const IconStop = primitives.IconPauseOutlineRegular ?? null
+    const IconResume = primitives.IconPlayOutlineRegular ?? null
 
     // ------------------------------------------------------------------ identity
     const PLUGIN_ID = 'dsh-auto-load-history'
@@ -40,29 +45,6 @@ window.__ModuleLoader__.load({
     // a plugin row never splits the shipped list, it follows it.
     const ROW_ORDER = 110
     /**
-     * Header seat the visible control lives in: `conversation.session.header.utilities`
-     * (list / session), declared by `dsh-client-ui-conversation` and rendered in the
-     * header's trailing cluster — the one beside the More launcher, where DSH already
-     * seats the session panel (-10), live share (-7) and the schedule catalog (-5),
-     * and where third-party plugins sit too (`dsh-session-find` = 60). Plugin
-     * contributions start at 100 (root AGENTS.md), so this control follows every
-     * shipped occupant.
-     *
-     * The sibling `conversation.session.header.actions` slot is not the right seat for
-     * a control: it renders inside `.titleCluster`, the breadcrumb's own box (`flex: 1`
-     * with `overflow: clip` and a mask fade on its trailing edge), so an occupant there
-     * competes with the Session title for width and can be clipped or faded — which is
-     * why DSH seats only the title-adjacent agent-preset chip there, and this plugin
-     * only its invisible driver. `conversation.session.header.corner` is a single slot
-     * (one occupant, reserved for window chrome). Both clusters stay hidden while the
-     * Session is blank (`hideChrome`), which costs nothing: a blank Session has no
-     * history to page.
-     */
-    const HEADER_SLOT = 'conversation.session.header.utilities'
-    /** Header entry id inside that list slot; list slots require an `id`. */
-    const HEADER_ID = `${PLUGIN_ID}/toggle`
-    const HEADER_ORDER = 100
-    /**
      * Session-scoped list slot this plugin occupies to learn which Session the
      * Conversation is showing. It is declared by `dsh-client-ui-conversation` and
      * renders for every view (Chat, Trajectory), in the resident Session header.
@@ -70,7 +52,31 @@ window.__ModuleLoader__.load({
     const DRIVER_SLOT = 'conversation.session.header.actions'
     /** Invisible driver entry inside that list slot; renders nothing. */
     const DRIVER_ID = `${PLUGIN_ID}/driver`
-    const STYLE_TAG_ID = `${PLUGIN_ID}/preference.css`
+    const MENU_TARGET = 'sessionHeader'
+    /**
+     * The Session header's ⋯ More launcher: it renders the `contextMenu.button`
+     * factory slot with target `{ kind: 'sessionHeader', value: { sessionId } }`
+     * (ConversationSession.tsx), and every row inside the popup comes from
+     * `ctx.contextMenus.register`. Contributing an action therefore borrows no menu
+     * chrome — unlike a header control, which would sit in the breadcrumb's box
+     * (`.titleCluster` is `flex: 1` with `overflow: clip` and a trailing mask fade)
+     * and compete with the Session title for width, or in `…header.corner`, a single
+     * slot already held by window chrome.
+     */
+    const MENU_ID = PLUGIN_ID
+    /** Action id inside this contribution; the row's label states what it does. */
+    const MENU_ACTION = 'auto-load'
+    /**
+     * Order inside the `sessionHeader` target. Shipped contributors: session log
+     * export 100, session id 200, feedback 600 (read out of 0.3.0-rc.4); plugin
+     * contributions start at 100 (root AGENTS.md), and 300 puts this row after the
+     * copy/download/id group and before feedback without colliding with anyone.
+     */
+    const MENU_ORDER = 300
+    /** Keyed `contextMenu.icon` occupants this contribution selects between. */
+    const ICON_KEY_STOP = `${PLUGIN_ID}.stop`
+    const ICON_KEY_RESUME = `${PLUGIN_ID}.resume`
+    const STYLE_TAG_ID = `${PLUGIN_ID}/AutoLoadHistoryRow.css`
     /** Scrollport marker owned by the Conversation shell (`[data-conversation-scroll]`). */
     const SCROLL_SELECTOR = '[data-conversation-scroll]'
     /** Distance from the flow bottom still treated as "reading at the bottom". */
@@ -121,36 +127,32 @@ window.__ModuleLoader__.load({
       'row.title': '会话历史',
       'row.description': '打开会话时自动加载全部历史，顶部「加载更早」不再常驻。',
       'row.switch': '自动加载会话历史',
-      'header.label': '自动加载历史',
-      'header.on': '打开会话时自动加载全部历史（点击关闭）',
-      'header.off': '已关闭：不自动加载更早的历史（点击开启）'
+      'menu.stop': '停止自动加载历史',
+      'menu.resume': '继续自动加载历史'
     }
     const LOCALE_EN = {
       'row.title': 'Session history',
       'row.description': 'Load the whole history when a session opens, so “Load earlier” does not stay at the top.',
       'row.switch': 'Load session history automatically',
-      'header.label': 'Auto-load history',
-      'header.on': 'Load the whole history when a session opens (click to turn off)',
-      'header.off': 'Off: earlier history is not loaded automatically (click to turn on)'
+      'menu.stop': 'Stop auto-loading history',
+      'menu.resume': 'Resume auto-loading history'
     }
 
     // Mirrors the shipped General preference row chrome (`row`/`rowText`/`title`/
     // `desc`) so the contribution is visually native; only the class prefix and the
-    // stylesheet tag are ours. Both controls are shipped primitives — the settings
-    // row uses `Switch`, the header uses `Checkbox` — so this sheet carries no
-    // control styling at all; the one header rule only stops the label from wrapping
-    // inside the header's flex cluster.
+    // stylesheet tag are ours. The control itself is the shipped `Switch`, so this
+    // sheet carries no control styling at all — and the ⋯ menu row needs none either,
+    // because that popup is owned by the context-menu package.
     const CSS_TEXT = '.dshalh_row{border-bottom:.5px solid var(--dsw-alias-border-l2);align-items:center;gap:8px;padding:16px 0;display:flex}'
       + '.dshalh_rowText{flex-direction:column;flex:1;gap:4px;min-width:0;padding-right:48px;display:flex}'
       + '.dshalh_title{color:var(--dsw-alias-label-primary);font-size:14px;font-weight:400;line-height:22px}'
       + '.dshalh_desc{color:var(--dsw-alias-label-tertiary);font-size:12px;font-weight:400;line-height:18px}'
-      + '.dshalh_header{white-space:nowrap;flex:none}'
+
     const CSS_CLASS = {
       row: 'dshalh_row',
       rowText: 'dshalh_rowText',
       title: 'dshalh_title',
-      desc: 'dshalh_desc',
-      header: 'dshalh_header'
+      desc: 'dshalh_desc'
     }
 
     // ------------------------------------------------------------- pure decisions
@@ -953,26 +955,6 @@ window.__ModuleLoader__.load({
       return { start, attach, detach, drive, dispose }
     }
 
-    // -------------------------------------------------------------- header control
-
-    /**
-     * Render the header checkbox for the same preference.
-     * @param props - composed slot props: preference face, writer, and locale seat.
-     * @returns the checkbox element.
-     */
-    function AutoLoadHeaderToggle({ getEnabled, subscribeEnabled, setEnabled, t }) {
-      const enabled = React.useSyncExternalStore(subscribeEnabled, getEnabled, getEnabled)
-      return React.createElement(Checkbox, {
-        checked: enabled,
-        label: t('header.label'),
-        title: enabled ? t('header.on') : t('header.off'),
-        className: CSS_CLASS.header,
-        onChange: (next) => {
-          setEnabled(next)
-        }
-      })
-    }
-
     // ------------------------------------------------------------------ settings row
 
     /**
@@ -1052,7 +1034,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    const inject = ['slots', 'sessions', 'locale']
+    const inject = ['slots', 'sessions', 'locale', 'contextMenus']
 
     /**
      * Mount the loader and the preference row.
@@ -1065,6 +1047,8 @@ window.__ModuleLoader__.load({
       const doc = typeof document === 'undefined' ? null : document
       installStyleTag(ctx, doc)
       ctx.effect(() => locale.register(LOCALE_NS, { zh: LOCALE_ZH, en: LOCALE_EN }), `${PLUGIN_ID}: dictionaries`)
+      // Labels for the menu row: the locale face hands out a bound `t` for our namespace.
+      const t = locale.bind(LOCALE_NS)
       const storage = resolveStorage()
       const preference = createPreferenceStore(storage)
       const loader = createAutoLoader({ sessions, preference })
@@ -1093,17 +1077,39 @@ window.__ModuleLoader__.load({
           detach: loader.detach
         })
       }, AutoLoadDriver))
-      slots.inject(HEADER_SLOT, () => slots.register({
-        name: HEADER_SLOT,
-        id: HEADER_ID,
-        order: HEADER_ORDER,
-        locale: LOCALE_NS,
-        inject: () => ({
-          getEnabled: preference.get,
-          subscribeEnabled: preference.subscribe,
-          setEnabled: preference.set
+      // Glyphs for the menu row, keyed by the icon key the action names. Generator
+      // form: the Slot system runs it as a nested effect, so each registration is
+      // disposed with the declaration and a slot that never appears registers nothing.
+      if (IconStop !== null || IconResume !== null) {
+        slots.inject('contextMenu.icon', function* registerMenuIcons() {
+          if (IconStop !== null) yield slots.register({ name: 'contextMenu.icon', key: ICON_KEY_STOP }, IconStop)
+          if (IconResume !== null) yield slots.register({ name: 'contextMenu.icon', key: ICON_KEY_RESUME }, IconResume)
         })
-      }, AutoLoadHeaderToggle))
+      }
+      // The ⋯ More launcher in the Session header. `resolve` runs when the menu opens,
+      // so the row states the action it performs: stop while loading is on, resume
+      // while it is off. `observe` re-resolves if the preference or the language
+      // changes while the popup is already up.
+      if (typeof ctx.contextMenus?.register === 'function') {
+        ctx.effect(() => ctx.contextMenus.register({
+          id: MENU_ID,
+          target: MENU_TARGET,
+          order: MENU_ORDER,
+          observe: () => [locale, preference],
+          resolve: () => {
+            const enabled = preference.get()
+            const action = {
+              id: MENU_ACTION,
+              label: enabled ? t('menu.stop') : t('menu.resume'),
+              run: () => {
+                preference.set(!preference.get())
+              }
+            }
+            const iconKey = enabled ? (IconStop === null ? null : ICON_KEY_STOP) : (IconResume === null ? null : ICON_KEY_RESUME)
+            return iconKey === null ? [action] : [{ ...action, icon: { key: iconKey } }]
+          }
+        }), `${PLUGIN_ID}: header menu action`)
+      }
       slots.inject('settings.general.item', () => slots.register({
         name: 'settings.general.item',
         id: ROW_ID,
@@ -1128,9 +1134,12 @@ window.__ModuleLoader__.load({
       DEFAULT_ENABLED,
       DRIVER_ID,
       DRIVER_SLOT,
-      HEADER_ID,
-      HEADER_ORDER,
-      HEADER_SLOT,
+      ICON_KEY_RESUME,
+      ICON_KEY_STOP,
+      MENU_ACTION,
+      MENU_ID,
+      MENU_ORDER,
+      MENU_TARGET,
       MAX_BINDING_RETRIES,
       MAX_STALLED_PAGES,
       PAGE_DELAY_MS,

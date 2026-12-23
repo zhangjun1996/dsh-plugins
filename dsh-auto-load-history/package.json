@@ -8,7 +8,7 @@
   },
   "homepage": "https://github.com/zhaoliang233/dsh-plugins/tree/main/dsh-auto-load-history#readme",
   "bugs": "https://github.com/zhaoliang233/dsh-plugins/issues",
-  "description": "打开会话时自动分页补齐整段历史，顶部「加载更早」不再常驻（会话顶栏或设置 → 通用末尾的开关可关闭）。",
+  "description": "打开会话时自动分页补齐整段历史，顶部「加载更早」不再常驻（会话顶栏 ⋯ 菜单或设置 → 通用末尾可关闭）。",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -35,6 +35,7 @@
       "inject": [
         "@deepseek-ai/dsh-api-session-controller",
         "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-context-menu",
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-settings-general"
       ]

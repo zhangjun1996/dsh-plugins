@@ -6,19 +6,19 @@
 
 ### 新增
 
-- **会话顶栏的「自动加载历史」勾选框**：注册在 `conversation.session.header.utilities`（标题行右侧工具区，More 启动器左边）的官方 `Checkbox`，`order: 100`（排在 DSH 自带的会话面板 −10 / 直播 −7 / 日程 −5 之后）。读长会话时想临时停下来就在阅读处点掉，不用去设置页。
-- 它与设置 → 通用那行是**同一个偏好 face**（同一个 store 的 `getEnabled`/`subscribeEnabled`/`setEnabled`，两处 `inject()` 返回同一组函数引用），所以任一处切换另一处立即跟着变，且不需要刷新页面。关掉只是不再**发起**新的补齐，已经在飞的那一批照常落地；再打开立刻接着跑（并把停滞预算归零）。
+- **会话顶栏「⋯」菜单里的一行动作**：向 `ctx.contextMenus`（`target: 'sessionHeader'`，`order: 300`）贡献一个开关动作——自动加载开着时写「停止自动加载历史」，关着时写「继续自动加载历史」，排在 DSH 自带的复制/下载日志（100）、会话 ID（200）之后、反馈（600）之前。读长会话时想临时停下来，不用去设置页。
+- 它与设置 → 通用那行是**同一份偏好**：菜单的 `run` 与设置行的 `setEnabled` 写同一个 store，`resolve` 每次打开读当前值，`observe: [locale, preference]` 让菜单开着时也能重解析。关掉只是不再**发起**新的补齐，已经在飞的那一批照常落地；再打开立刻接着跑（并把停滞预算归零）。
+- 图标按 key 取自注册的 keyed slot `contextMenu.icon`（stop → `IconPauseOutlineRegular`，resume → `IconPlayOutlineRegular`），名字不在就不带 `icon` 字段；`ctx.contextMenus` 缺失（更老或被裁剪的组成）时整个菜单贡献跳过，分页与设置行照常工作。
 
 ### 变更
 
-- 样式表标签改名 `dsh-auto-load-history/AutoLoadHistoryRow.css` → `dsh-auto-load-history/preference.css`（一张表现在服务两个落点），并新增唯一一条顶栏规则 `.dshalh_header{white-space:nowrap;flex:none}`（防窄窗口里文字换行）；控件样式仍全部由官方原语自带。
-- `package.json#description` 补上顶栏这个入口（npm 卡片与设置 → 插件的文案随之更新，需发版才生效）。
-- 契约新增两行：`conversation.session.header.utilities` 的声明/渲染点与内置 order；`Checkbox` 的 props。`0.3.0-rc.4` 上的复核是**源码级**，未列入逐版本验证清单（真机渲染待用户在 `0.8.0` 上跑通后补）。
+- `package.json#description` 与 client 字典补上这个入口（npm 卡片与设置 → 插件的文案随之更新，需发版才生效）；client `inject` 与 `dsh.client.inject` 新增 `contextMenus` / `@deepseek-ai/dsh-client-ui-context-menu`。
+- 契约新增两行：`ctx.contextMenus.register` 的 `MenuContribution`/`MenuAction`（**没有 checked 通道**，状态只能写进标签）与 keyed slot `contextMenu.icon`。
 
 ### 验证
 
-- 单测 42/42（新增两条：顶栏控件必须是官方 `Checkbox` 且落在 utilities 而非 titleCluster 内的 actions、order ≥ 100；顶栏与设置行必须共享同一组偏好函数引用）。
-- **未覆盖**：`0.3.0-rc.4` 上的浏览器渲染与点击行为实测（本机 profile 装的是 registry 的 `0.7.0`，换到本版本需要重启 `dsh web`）。
+- 单测 43/43（新增三条：菜单动作的 target/order/标签翻转/`run` 写同一份偏好；菜单与设置行共用偏好；缺 `contextMenus` 或缺图标名时的降级）。
+- **未覆盖**：`0.3.0-rc.4` 上的浏览器渲染与点击实测（本机 profile 装的是 registry 的 `0.7.0`，换到本版本需要重启 `dsh web`）。契约核对是在 0.3.0-rc.4 的实际安装里逐处重读的（源码级），因此 `0.3.0-rc.4` **不列入**逐版本验证清单。
 
 ## [0.7.0] - 2026-12-15
 
