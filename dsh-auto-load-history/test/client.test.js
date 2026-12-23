@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 let definition
@@ -66,17 +67,26 @@ const {
   MENU_ID,
   MENU_ORDER,
   MENU_TARGET,
+  DEFAULT_ENABLED,
   MAX_BINDING_RETRIES,
   SCROLL_SELECTOR,
-  STORAGE_KEY,
   advanceStall,
   createAutoLoader,
-  createPreferenceStore,
+  createSessionToggle,
   nextAutoLoadAction,
-  parseStoredEnabled,
   readerAtBottom,
   windowHead
 } = bundle.__test
+
+/**
+ * A toggle left on — the state the reader leaves it in after clicking the ⋯ row.
+ * @returns a toggle whose switch is on.
+ */
+function enabledToggle() {
+  const toggle = createSessionToggle()
+  toggle.set(true)
+  return toggle
+}
 
 /**
  * Wait for a condition to hold, giving scheduled work a chance to run.
@@ -339,19 +349,6 @@ function createHarness(options = {}) {
 
 // --------------------------------------------------------------- pure decisions
 
-test('resolves the stored preference with the default as the fallback', () => {
-  assert.equal(parseStoredEnabled(null), true)
-  assert.equal(parseStoredEnabled(undefined), true)
-  assert.equal(parseStoredEnabled(''), true)
-  assert.equal(parseStoredEnabled('true'), true)
-  assert.equal(parseStoredEnabled('on'), true)
-  assert.equal(parseStoredEnabled('1'), true)
-  assert.equal(parseStoredEnabled('false'), false)
-  assert.equal(parseStoredEnabled(' OFF '), false)
-  assert.equal(parseStoredEnabled('0'), false)
-  assert.equal(parseStoredEnabled('nonsense'), true)
-})
-
 test('treats unmeasurable scroll geometry as reading at the bottom', () => {
   assert.equal(readerAtBottom(null), true)
   assert.equal(readerAtBottom({ scrollHeight: 1000, scrollTop: 500, clientHeight: 500 }), true)
@@ -414,68 +411,69 @@ test('reads the window head defensively', () => {
   }), null)
 })
 
-// -------------------------------------------------------------- preference store
+// ---------------------------------------------------------- auto-load toggle
 
-test('persists and publishes the preference', () => {
-  const storage = createStorage()
-  const store = createPreferenceStore(storage)
-  assert.equal(store.get(), true)
+test('starts closed, publishes changes, and remembers nothing', () => {
+  assert.equal(DEFAULT_ENABLED, false, 'a Session must start closed')
+  const toggle = createSessionToggle()
+  assert.equal(toggle.get(), false)
   let notifications = 0
-  const unsubscribe = store.subscribe(() => {
+  const unsubscribe = toggle.subscribe(() => {
     notifications += 1
   })
-  store.set(false)
-  assert.equal(store.get(), false)
-  assert.deepEqual(storage.state.writes, [[STORAGE_KEY, 'false']])
+  toggle.set(true)
+  assert.equal(toggle.get(), true)
   assert.equal(notifications, 1)
-  store.set(false)
+  toggle.set(true)
   assert.equal(notifications, 1)
-  store.set(true)
-  assert.equal(notifications, 2)
   unsubscribe()
-  store.set(false)
-  assert.equal(notifications, 2)
-})
-
-test('keeps working when client storage is unavailable or denied', () => {
-  const withoutStorage = createPreferenceStore(null)
-  assert.equal(withoutStorage.get(), true)
-
-  const deniedRead = createStorage()
-  deniedRead.state.failRead = true
-  assert.equal(createPreferenceStore(deniedRead).get(), true)
-
-  const deniedWrite = createStorage('false')
-  deniedWrite.state.failWrite = true
-  const store = createPreferenceStore(deniedWrite)
-  assert.equal(store.get(), false)
-  store.set(true)
-  assert.equal(store.get(), true)
-  assert.deepEqual(deniedWrite.state.writes, [])
-})
-
-test('reloads an externally changed preference', () => {
-  const storage = createStorage('true')
-  const store = createPreferenceStore(storage)
-  let notifications = 0
-  store.subscribe(() => {
-    notifications += 1
-  })
-  storage.state.value = 'false'
-  store.reload()
-  assert.equal(store.get(), false)
+  toggle.set(false)
   assert.equal(notifications, 1)
-  store.reload()
-  assert.equal(notifications, 1)
+  // A page reload runs apply again; the new toggle starts closed, because nothing
+  // was ever written anywhere.
+  assert.equal(createSessionToggle().get(), false)
 })
 
-// ---------------------------------------------------------------- history loader
+test('switching to another Session closes the switch again', () => {
+  const { registrations, contributions, disposers } = mountBundle()
+  const driver = registrations.find((registration) => registration.options.name === DRIVER_SLOT)
+  const handles = driver.options.inject()
+  assert.equal(typeof handles.startSession, 'function', 'the driver seat must open the Session')
+  const row = registrations.find((registration) => registration.options.name === 'settings.general.item').options.inject()
+  reactEffects.length = 0
+  driver.component({ sessionId: 'session-1', ...handles })
+  assert.deepEqual(reactEffects[0].deps, ['session-1', handles.attach, handles.detach, handles.startSession])
+  // The reader turns auto-load on for this Session.
+  contributions[0].resolve({ sessionId: 'session-1' }, new AbortController().signal)[0].run()
+  assert.equal(row.getEnabled(), true)
+  // Strict Mode re-mounts the same identity: the enable survives.
+  reactEffects[0].cleanup()
+  reactEffects.length = 0
+  driver.component({ sessionId: 'session-1', ...handles })
+  assert.equal(row.getEnabled(), true, 're-mounting the same Session must not close the switch')
+  // A different identity is a new reading decision: closed again.
+  reactEffects[0].cleanup()
+  reactEffects.length = 0
+  driver.component({ sessionId: 'session-2', ...handles })
+  assert.equal(row.getEnabled(), false, 'another Session must start closed')
+  assert.equal(contributions[0].resolve({ sessionId: 'session-2' }, new AbortController().signal)[0].label, 'dsh-auto-load-history/menu.resume')
+  for (const disposer of disposers) disposer()
+})
+
+test('keeps the switch out of every storage the browser offers', () => {
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  for (const surface of ['localStorage', 'sessionStorage', 'STORAGE_KEY', 'indexedDB', 'document.cookie']) {
+    assert.equal(source.includes(surface), false, `the switch must not be remembered, but client.js mentions ${surface}`)
+  }
+})
+
+// ---------------------------------------------------------------- history loader// ---------------------------------------------------------------- history loader
 
 test('asks once for the whole earlier history and loads it in', async () => {
   const { sessions, state } = createHarness({ startHead: 40, pageSize: 10 })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => null
   })
   loader.start()
@@ -500,7 +498,7 @@ test('pulls a huge history in batches, keeping a gap between them', async () => 
   const { sessions, state } = createHarness({ startHead: 2000, pageSize: 10 })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => null,
     batchGapMs: 0
   })
@@ -518,7 +516,7 @@ test('falls back to paging one page at a time without a jump loader', async () =
   delete harness.current.session.loadThrough
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => null
   })
   loader.start()
@@ -531,8 +529,7 @@ test('falls back to paging one page at a time without a jump loader', async () =
 
 test('stays idle while the preference is off and resumes when it turns on', async () => {
   const { sessions, state } = createHarness({ startHead: 20, pageSize: 10 })
-  const storage = createStorage('false')
-  const preference = createPreferenceStore(storage)
+  const preference = createSessionToggle()
   const loader = createAutoLoader({ sessions, preference, documentRef: () => null })
   loader.start()
   loader.attach('session-1')
@@ -548,7 +545,7 @@ test('stays idle while the preference is off and resumes when it turns on', asyn
 
 test('a run in flight is not interrupted, but no new run starts once the preference is off', async () => {
   const { sessions, state } = createHarness({ startHead: 200, pageSize: 10 })
-  const preference = createPreferenceStore(createStorage())
+  const preference = enabledToggle()
   const loader = createAutoLoader({ sessions, preference, documentRef: () => null })
   loader.start()
   loader.attach('session-1')
@@ -572,7 +569,7 @@ test('defers once the reader drives the viewport away and resumes on return', as
   const { element, document } = createFakeDocument({ scrollHeight: 1000, scrollTop: 500, clientHeight: 500 })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => document
   })
   loader.start()
@@ -605,7 +602,7 @@ test('resumes by itself once the reader settles', async () => {
   const { element, document } = createFakeDocument({ scrollHeight: 1000, scrollTop: 500, clientHeight: 500 })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => document,
     readerIdleMs: 40
   })
@@ -636,7 +633,7 @@ test('holds the reader anchor across a prepend', async () => {
   const { element, document, row } = createAnchorDocument()
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => document,
     requestAnimationFrame: (callback) => {
       callback()
@@ -664,7 +661,7 @@ test('corrects the reader anchor on the landing task and re-asserts it on the ne
   const frames = []
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => document,
     requestAnimationFrame: (callback) => {
       frames.push(callback)
@@ -701,7 +698,7 @@ test('keeps paging while the viewport is away from the bottom but the reader nev
   const { document } = createFakeDocument({ scrollHeight: 1000, scrollTop: 0, clientHeight: 500 })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => document
   })
   loader.start()
@@ -717,7 +714,7 @@ test('a fresh attach starts without inherited reader intent', async () => {
   const { element, document } = createFakeDocument({ scrollHeight: 1000, scrollTop: 500, clientHeight: 500 })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => document
   })
   loader.start()
@@ -743,7 +740,7 @@ test('gives up after runs that never extend the window', async () => {
   const { sessions, state } = createHarness({ startHead: 40, advance: false })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => null
   })
   loader.start()
@@ -760,7 +757,7 @@ test('waits for an open Session before paging', async () => {
   const { sessions, state } = createHarness({ startHead: 20, pageSize: 10, openState: 'cold' })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => null
   })
   loader.start()
@@ -780,7 +777,7 @@ test('stays inert when the Session face lacks the audited capability', async () 
   const { sessions, state } = createHarness({ missingCapability: true })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => null
   })
   assert.doesNotThrow(() => loader.start())
@@ -796,7 +793,7 @@ test('retries a Session binding the view painted ahead of, then gives up', async
   const { sessions, state } = createHarness({ startHead: 20, pageSize: 10, missingBinding: true })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => null
   })
   loader.start()
@@ -814,7 +811,7 @@ test('follows the identity the view hands over, not a stored selection', async (
   const { sessions, state } = createHarness({ startHead: 20, pageSize: 10, current: 'session-2' })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => null
   })
   loader.start()
@@ -838,7 +835,7 @@ test('rc.2 deferred paging: fetch without commit, then consume in the scheduled 
   const { sessions, state } = createHarness({ startHead: 40, pageSize: 10, deferred: true })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => null
   })
   loader.start()
@@ -864,7 +861,7 @@ test('a refused consume drops the run bookkeeping and fetches again', async () =
   }
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => null
   })
   loader.start()
@@ -906,7 +903,7 @@ test('survives a rejected run and a throwing load loader', async () => {
   }
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => null
   })
   loader.start()
@@ -923,7 +920,7 @@ test('rebinds when the Session face behind the current id is replaced', async ()
   const { sessions, state, harness } = createHarness({ startHead: 20, pageSize: 10 })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => null
   })
   loader.start()
@@ -963,7 +960,7 @@ test('rebinds when the Session face behind the current id is replaced', async ()
 
 test('a fresh enable gives the run its stall budget back', async () => {
   const { sessions, state } = createHarness({ startHead: 40, advance: false })
-  const preference = createPreferenceStore(createStorage())
+  const preference = enabledToggle()
   const loader = createAutoLoader({ sessions, preference, documentRef: () => null })
   loader.start()
   loader.attach('session-1')
@@ -982,7 +979,7 @@ test('stops reacting once disposed', async () => {
   const { sessions, state } = createHarness({ startHead: 200, pageSize: 10 })
   const loader = createAutoLoader({
     sessions,
-    preference: createPreferenceStore(createStorage()),
+    preference: enabledToggle(),
     documentRef: () => null
   })
   loader.start()
@@ -1099,7 +1096,6 @@ test('exports a client plugin that mounts the loader, the menu action and the pr
     'dsh-auto-load-history: styles',
     'dsh-auto-load-history: dictionaries',
     'dsh-auto-load-history: history loader',
-    'dsh-auto-load-history: preference sync',
     'dsh-auto-load-history: header menu action'
   ])
   assert.deepEqual(injectedSlots, [DRIVER_SLOT, 'contextMenu.icon', 'settings.general.item'])
@@ -1115,7 +1111,7 @@ test('exports a client plugin that mounts the loader, the menu action and the pr
   assert.equal(row.options.order, 110)
   assert.equal(row.options.locale, 'dsh-auto-load-history')
   const injected = row.options.inject()
-  assert.equal(injected.getEnabled(), true)
+  assert.equal(injected.getEnabled(), false, 'a fresh page load starts closed')
   assert.equal(typeof injected.subscribeEnabled, 'function')
   assert.equal(typeof injected.setEnabled, 'function')
   assert.equal(contributions.length, 1)
@@ -1131,7 +1127,7 @@ test('drives paging from the Session identity the view hands over', () => {
   reactEffects.length = 0
   assert.equal(driver.component({ sessionId: 'session-9', ...handles }), null)
   assert.equal(reactEffects.length, 1)
-  assert.deepEqual(reactEffects[0].deps, ['session-9', handles.attach, handles.detach])
+  assert.deepEqual(reactEffects[0].deps, ['session-9', handles.attach, handles.detach, handles.startSession])
   assert.doesNotThrow(() => reactEffects[0].cleanup())
   reactEffects.length = 0
   for (const disposer of disposers) disposer()
@@ -1185,15 +1181,16 @@ test('contributes one toggle row to the Session header More launcher', () => {
   const [action] = actions
   assert.equal(action.id, MENU_ACTION)
   // The row states the action it performs, so the label follows the current state.
-  assert.equal(action.label, 'dsh-auto-load-history/menu.stop')
-  assert.equal(action.icon.key, ICON_KEY_STOP)
+  // Closed by default, so the row offers to start the paging.
+  assert.equal(action.label, 'dsh-auto-load-history/menu.resume')
+  assert.equal(action.icon.key, ICON_KEY_RESUME)
   assert.equal(typeof action.run, 'function')
   action.run()
-  const resumed = contribution.resolve({ sessionId: 'session-9' }, new AbortController().signal)
-  assert.equal(resumed[0].label, 'dsh-auto-load-history/menu.resume')
-  assert.equal(resumed[0].icon.key, ICON_KEY_RESUME)
-  resumed[0].run()
-  assert.equal(contribution.resolve({ sessionId: 'session-9' }, new AbortController().signal)[0].label, 'dsh-auto-load-history/menu.stop')
+  const running = contribution.resolve({ sessionId: 'session-9' }, new AbortController().signal)
+  assert.equal(running[0].label, 'dsh-auto-load-history/menu.stop')
+  assert.equal(running[0].icon.key, ICON_KEY_STOP)
+  running[0].run()
+  assert.equal(contribution.resolve({ sessionId: 'session-9' }, new AbortController().signal)[0].label, 'dsh-auto-load-history/menu.resume')
   // Re-resolution sources keep the open popup honest: the preference store and locale.
   const sources = contribution.observe({ sessionId: 'session-9' })
   assert.equal(sources.length, 2)
@@ -1205,11 +1202,11 @@ test('the menu row and the settings row drive one preference', () => {
   const { contributions, registrations, disposers } = mountBundle()
   const row = registrations.find((registration) => registration.options.name === 'settings.general.item').options.inject()
   const [contribution] = contributions
-  assert.equal(row.getEnabled(), true)
+  assert.equal(row.getEnabled(), false)
   contribution.resolve({ sessionId: 'session-9' }, new AbortController().signal)[0].run()
-  assert.equal(row.getEnabled(), false, 'the menu row must write the same stored preference')
-  row.setEnabled(true)
-  assert.equal(contribution.resolve({ sessionId: 'session-9' }, new AbortController().signal)[0].label, 'dsh-auto-load-history/menu.stop')
+  assert.equal(row.getEnabled(), true, 'the menu row must write the same state the settings row shows')
+  row.setEnabled(false)
+  assert.equal(contribution.resolve({ sessionId: 'session-9' }, new AbortController().signal)[0].label, 'dsh-auto-load-history/menu.resume')
   for (const disposer of disposers) disposer()
 })
 
@@ -1222,8 +1219,7 @@ test('stays useful when the composition has no context menu or no menu glyphs', 
   assert.deepEqual(withoutMenu.effects, [
     'dsh-auto-load-history: styles',
     'dsh-auto-load-history: dictionaries',
-    'dsh-auto-load-history: history loader',
-    'dsh-auto-load-history: preference sync'
+    'dsh-auto-load-history: history loader'
   ])
   assert.ok(withoutMenu.registrations.some((registration) => registration.options.name === 'settings.general.item'))
   for (const disposer of withoutMenu.disposers) disposer()
@@ -1236,6 +1232,6 @@ test('stays useful when the composition has no context menu or no menu glyphs', 
   assert.equal(bare.registrations.filter((registration) => registration.options.name === 'contextMenu.icon').length, 0)
   const [action] = bare.contributions[0].resolve({ sessionId: 'session-9' }, new AbortController().signal)
   assert.equal(action.icon, undefined)
-  assert.equal(action.label, 'dsh-auto-load-history/menu.stop')
+  assert.equal(action.label, 'dsh-auto-load-history/menu.resume')
   for (const disposer of bare.disposers) disposer()
 })

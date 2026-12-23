@@ -8,7 +8,7 @@
   },
   "homepage": "https://github.com/zhaoliang233/dsh-plugins/tree/main/dsh-auto-load-history#readme",
   "bugs": "https://github.com/zhaoliang233/dsh-plugins/issues",
-  "description": "打开会话时自动分页补齐整段历史，顶部「加载更早」不再常驻（会话顶栏 ⋯ 菜单或设置 → 通用末尾可关闭）。",
+  "description": "默认关闭的整段历史自动补齐：在会话顶栏 ⋯ 菜单（或设置 → 通用末尾）打开后，顶部「加载更早」不再常驻；换一个会话就回到关闭。",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

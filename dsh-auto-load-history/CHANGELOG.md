@@ -6,19 +6,21 @@
 
 ### 新增
 
-- **会话顶栏「⋯」菜单里的一行动作**：向 `ctx.contextMenus`（`target: 'sessionHeader'`，`order: 300`）贡献一个开关动作——自动加载开着时写「停止自动加载历史」，关着时写「继续自动加载历史」，排在 DSH 自带的复制/下载日志（100）、会话 ID（200）之后、反馈（600）之前。读长会话时想临时停下来，不用去设置页。
-- 它与设置 → 通用那行是**同一份偏好**：菜单的 `run` 与设置行的 `setEnabled` 写同一个 store，`resolve` 每次打开读当前值，`observe: [locale, preference]` 让菜单开着时也能重解析。关掉只是不再**发起**新的补齐，已经在飞的那一批照常落地；再打开立刻接着跑（并把停滞预算归零）。
+- **会话顶栏「⋯」菜单里的一行动作就是开关**：向 `ctx.contextMenus`（`target: 'sessionHeader'`，`order: 300`）贡献一个动作——关着时写「继续自动加载历史」，开着时写「停止自动加载历史」，排在 DSH 自带的复制/下载日志（100）、会话 ID（200）之后、反馈（600）之前。读长会话时想打开或停下来，不用去设置页。
+- **默认关闭，并且每次打开/切换会话都从关闭开始**：`DEFAULT_ENABLED = false`，驱动组件在换到另一个会话身份时把开关归零（同一身份被 React Strict Mode 重复挂载不会归零）。这样不会出现「上次忘了关、这次一打开会话就哗哗拉历史」。
+- 「⋯」那行与设置 → 通用那行是**同一个开关状态**：菜单的 `run` 与设置行的 `setEnabled` 写同一份内存状态，`resolve` 每次打开读当前值，`observe: [locale, preference]` 让菜单开着时也能重解析。关掉只是不再**发起**新的补齐，已经在飞的那一批照常落地；再打开立刻接着跑（并把停滞预算归零）。
 - 图标按 key 取自注册的 keyed slot `contextMenu.icon`（stop → `IconPauseOutlineRegular`，resume → `IconPlayOutlineRegular`），名字不在就不带 `icon` 字段；`ctx.contextMenus` 缺失（更老或被裁剪的组成）时整个菜单贡献跳过，分页与设置行照常工作。
 
 ### 变更
 
-- `package.json#description` 与 client 字典补上这个入口（npm 卡片与设置 → 插件的文案随之更新，需发版才生效）；client `inject` 与 `dsh.client.inject` 新增 `contextMenus` / `@deepseek-ai/dsh-client-ui-context-menu`。
+- **不再记录开关状态**（用户要求）：删掉 `localStorage['dsh-auto-load-history.enabled']` 的读写与 `storage` 事件的跨标签页同步，改成 `createSessionToggle()` 只活在本次页面里；卸载不留残留偏好。测试里有一条源码守卫，`client.js` 出现任何浏览器存储句柄就会变红。
+- `package.json#description` 与 client 字典改成「默认关闭 + ⋯ 菜单入口」的说法（npm 卡片与设置 → 插件的文案随之更新，需发版才生效）；client `inject` 与 `dsh.client.inject` 新增 `contextMenus` / `@deepseek-ai/dsh-client-ui-context-menu`。
 - 契约新增两行：`ctx.contextMenus.register` 的 `MenuContribution`/`MenuAction`（**没有 checked 通道**，状态只能写进标签）与 keyed slot `contextMenu.icon`。
 
 ### 验证
 
-- 单测 43/43（新增三条：菜单动作的 target/order/标签翻转/`run` 写同一份偏好；菜单与设置行共用偏好；缺 `contextMenus` 或缺图标名时的降级）。
-- **真机已核对**：用户在本机 Web（`0.3.0-rc.4`）实测「⋯」菜单里的开关可用——点「停止自动加载历史」后不再发起新批次、点「继续自动加载历史」后接着补齐、与设置 → 通用那行同步。生效方式是只覆盖已装副本的 `client.js` 再硬刷新（启动组成不变，无需重启），host 半体与 `0.7.0` 逐字节一致。据此 **`0.3.0-rc.4` 列入 `VERIFIED_DSH_VERSIONS`**（`lib/index.js`、`package.json`、`install.sh`、本文四处同源）。正式安装路径（`dsh plugin add` + 重启）仍未验证。
+- 单测 42/42（新增/改写：菜单动作的 target/order/标签翻转/`run` 写同一份状态；菜单与设置行共用状态；缺 `contextMenus` 或缺图标名时的降级；开关默认关闭且不记录；切换会话归零、Strict Mode 重复挂载不归零；`client.js` 里不出现浏览器存储句柄）。
+- **真机已核对（默认还是开的那一版）**：用户在本机 Web（`0.3.0-rc.4`）实测「⋯」菜单里的开关可用——点「停止自动加载历史」后不再发起新批次、点「继续自动加载历史」后接着补齐、与设置 → 通用那行同步。生效方式是只覆盖已装副本的 `client.js` 再硬刷新（启动组成不变，无需重启），host 半体与 `0.7.0` 逐字节一致。据此 **`0.3.0-rc.4` 列入 `VERIFIED_DSH_VERSIONS`**（`lib/index.js`、`package.json`、`install.sh`、本文四处同源）。正式安装路径（`dsh plugin add` + 重启）仍未验证。
 
 ## [0.7.0] - 2026-12-15
 

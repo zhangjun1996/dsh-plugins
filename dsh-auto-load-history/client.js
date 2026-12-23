@@ -4,9 +4,10 @@
 // `hasMore` through the top "Load earlier" button or a turn-rail jump, so a long
 // Session opens with just the tail of the conversation and the reader has to page
 // backwards by hand to reach anything older. This plugin automates that paging
-// through the public client Session face and exposes the preference in two places
-// bound to one stored value: an action in the Session header's ⋯ More launcher
-// (one click away while reading) and the Settings → General row.
+// through the public client Session face and exposes the switch in two places that
+// read one in-page state: an action in the Session header's ⋯ More launcher (one
+// click away while reading) and the Settings → General row. The state is never
+// remembered — every Session starts closed, by request.
 //
 // Which Session is being viewed is a view-owned fact: the client Controller
 // stopped publishing a `current` selection in its list snapshot (0.1.6-alpha.2),
@@ -33,11 +34,12 @@ window.__ModuleLoader__.load({
     // ------------------------------------------------------------------ identity
     const PLUGIN_ID = 'dsh-auto-load-history'
     const LOCALE_NS = PLUGIN_ID
-    // Client-local preference: what to load on open is a browser reading choice,
-    // not Host state, and DSH's own client keeps such preferences in localStorage
-    // (conversation draft, transcript width).
-    const STORAGE_KEY = `${PLUGIN_ID}.enabled`
-    const DEFAULT_ENABLED = true
+    // The state a Session starts in, and the state it falls back to once the reader
+    // moves to another Session. Deliberately not persisted and not shared with other
+    // tabs: the reader asked for auto-load to be off every time a Session opens, so a
+    // remembered value — or one carried over from the Session they came from — would
+    // contradict that.
+    const DEFAULT_ENABLED = false
     const ROW_ID = PLUGIN_ID
     // Settings → General row order. Every shipped row lives below 100
     // (permission -20, language 0, appearance 10, font-size 11, transcript-view 12,
@@ -125,14 +127,14 @@ window.__ModuleLoader__.load({
     const MAX_BINDING_RETRIES = 30
     const LOCALE_ZH = {
       'row.title': '会话历史',
-      'row.description': '打开会话时自动加载全部历史，顶部「加载更早」不再常驻。',
+      'row.description': '打开会话时自动加载全部历史，顶部「加载更早」不再常驻。默认关闭，也不记录：每次打开或切换会话都要重新打开这个开关。',
       'row.switch': '自动加载会话历史',
       'menu.stop': '停止自动加载历史',
       'menu.resume': '继续自动加载历史'
     }
     const LOCALE_EN = {
       'row.title': 'Session history',
-      'row.description': 'Load the whole history when a session opens, so “Load earlier” does not stay at the top.',
+      'row.description': 'Load the whole history when a session opens, so “Load earlier” does not stay at the top. Off by default and never remembered: switching to another session closes it again.',
       'row.switch': 'Load session history automatically',
       'menu.stop': 'Stop auto-loading history',
       'menu.resume': 'Resume auto-loading history'
@@ -156,20 +158,6 @@ window.__ModuleLoader__.load({
     }
 
     // ------------------------------------------------------------- pure decisions
-
-    /**
-     * Resolve the persisted preference. Only an explicit stored off value disables
-     * the behavior, so an unreadable or corrupted entry falls back to the default.
-     * @param raw - value read from client storage, or null when absent.
-     * @returns the resolved preference.
-     */
-    function parseStoredEnabled(raw) {
-      if (raw === null || raw === undefined) return DEFAULT_ENABLED
-      const normalized = String(raw).trim().toLowerCase()
-      if (normalized === 'false' || normalized === 'off' || normalized === '0') return false
-      if (normalized === 'true' || normalized === 'on' || normalized === '1') return true
-      return DEFAULT_ENABLED
-    }
 
     /**
      * Whether the reader is close enough to the flow bottom that prepending one
@@ -243,50 +231,26 @@ window.__ModuleLoader__.load({
       return typeof seq === 'number' && Number.isFinite(seq) ? seq : null
     }
 
-    // ----------------------------------------------------------- preference store
+    // ---------------------------------------------------------- auto-load toggle
 
     /**
-     * Read one preference value from client storage.
-     * @param storage - storage-like object, or null when unavailable.
-     * @returns the stored preference, or the default.
+     * Create the one in-page switch shared by the loader, the ⋯ menu row and the
+     * settings row. Nothing is written anywhere: `startSession` returns the switch to
+     * {@link DEFAULT_ENABLED} whenever the Conversation shows a different Session, so
+     * a Session always opens closed and an enable lasts only for the Session it was
+     * given to.
+     * @returns stable reader, subscriber, writer, and per-Session reset.
      */
-    function readEnabled(storage) {
-      if (storage === null || storage === undefined || typeof storage.getItem !== 'function') return DEFAULT_ENABLED
-      try {
-        return parseStoredEnabled(storage.getItem(STORAGE_KEY))
-      } catch {
-        return DEFAULT_ENABLED
-      }
-    }
-
-    /**
-     * Persist one preference value, tolerating denied or full storage.
-     * @param storage - storage-like object, or null when unavailable.
-     * @param value - resolved preference.
-     */
-    function writeEnabled(storage, value) {
-      if (storage === null || storage === undefined || typeof storage.setItem !== 'function') return
-      try {
-        storage.setItem(STORAGE_KEY, value ? 'true' : 'false')
-      } catch {
-        // A denied write keeps the in-memory value; the next apply re-reads storage.
-      }
-    }
-
-    /**
-     * Create the preference store consumed by the loader and the settings row.
-     * @param storage - storage-like object, or null when unavailable.
-     * @returns stable reader, subscriber, writer, and cross-tab reload.
-     */
-    function createPreferenceStore(storage) {
-      let enabled = readEnabled(storage)
+    function createSessionToggle() {
+      let enabled = DEFAULT_ENABLED
+      let owner = null
       const listeners = new Set()
       const publish = () => {
         for (const listener of [...listeners]) {
           try {
             listener()
           } catch (error) {
-            console.error(`[${PLUGIN_ID}] preference listener failed:`, error)
+            console.error(`[${PLUGIN_ID}] toggle listener failed:`, error)
           }
         }
       }
@@ -302,13 +266,19 @@ window.__ModuleLoader__.load({
           const value = next === true
           if (value === enabled) return
           enabled = value
-          writeEnabled(storage, value)
           publish()
         },
-        reload: () => {
-          const value = readEnabled(storage)
-          if (value === enabled) return
-          enabled = value
+        /**
+         * Claim the switch for a Session. Repeat calls carrying the same identity
+         * (React Strict Mode mounts the driver twice) leave the value alone; a
+         * different identity returns to closed.
+         * @param sessionId - identity the Session-scoped view is showing.
+         */
+        startSession: (sessionId) => {
+          if (sessionId === owner) return
+          owner = sessionId
+          if (enabled === DEFAULT_ENABLED) return
+          enabled = DEFAULT_ENABLED
           publish()
         }
       }
@@ -989,13 +959,17 @@ window.__ModuleLoader__.load({
      * @param props - composed slot props: Session identity plus loader handles.
      * @returns nothing to render.
      */
-    function AutoLoadDriver({ sessionId, attach, detach }) {
+    function AutoLoadDriver({ sessionId, attach, detach, startSession }) {
       React.useEffect(() => {
+        // A different Session is a different reading decision: return the switch to
+        // closed before the loader binds the new identity, so nothing pages in until
+        // the reader asks for it.
+        startSession(sessionId)
         attach(sessionId)
         return () => {
           detach(sessionId)
         }
-      }, [sessionId, attach, detach])
+      }, [sessionId, attach, detach, startSession])
       return null
     }
 
@@ -1021,19 +995,6 @@ window.__ModuleLoader__.load({
       }, `${PLUGIN_ID}: styles`)
     }
 
-    /**
-     * Resolve client storage without letting a denied or absent store break apply.
-     * @returns localStorage, or null when unusable.
-     */
-    function resolveStorage() {
-      try {
-        if (typeof localStorage === 'undefined' || localStorage === null) return null
-        return localStorage
-      } catch {
-        return null
-      }
-    }
-
     const inject = ['slots', 'sessions', 'locale', 'contextMenus']
 
     /**
@@ -1049,24 +1010,11 @@ window.__ModuleLoader__.load({
       ctx.effect(() => locale.register(LOCALE_NS, { zh: LOCALE_ZH, en: LOCALE_EN }), `${PLUGIN_ID}: dictionaries`)
       // Labels for the menu row: the locale face hands out a bound `t` for our namespace.
       const t = locale.bind(LOCALE_NS)
-      const storage = resolveStorage()
-      const preference = createPreferenceStore(storage)
+      const preference = createSessionToggle()
       const loader = createAutoLoader({ sessions, preference })
       ctx.effect(() => () => {
         loader.dispose()
       }, `${PLUGIN_ID}: history loader`)
-      // Another tab changing the preference is the same intent as this one changing it.
-      ctx.effect(() => {
-        if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return
-        const listener = (event) => {
-          if (event === null || event === undefined || event.key !== STORAGE_KEY) return
-          preference.reload()
-        }
-        window.addEventListener('storage', listener)
-        return () => {
-          window.removeEventListener('storage', listener)
-        }
-      }, `${PLUGIN_ID}: preference sync`)
       loader.start()
       slots.inject(DRIVER_SLOT, () => slots.register({
         name: DRIVER_SLOT,
@@ -1074,7 +1022,8 @@ window.__ModuleLoader__.load({
         order: 0,
         inject: () => ({
           attach: loader.attach,
-          detach: loader.detach
+          detach: loader.detach,
+          startSession: preference.startSession
         })
       }, AutoLoadDriver))
       // Glyphs for the menu row, keyed by the icon key the action names. Generator
@@ -1147,12 +1096,10 @@ window.__ModuleLoader__.load({
       READER_IDLE_MS,
       ROW_ORDER,
       SCROLL_SELECTOR,
-      STORAGE_KEY,
       advanceStall,
       createAutoLoader,
-      createPreferenceStore,
+      createSessionToggle,
       nextAutoLoadAction,
-      parseStoredEnabled,
       readerAtBottom,
       windowHead
     }
