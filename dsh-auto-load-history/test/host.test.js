@@ -11,6 +11,7 @@ import plugin, {
 test('keeps the Host half inert outside the audited release line', () => {
   assert.equal(classifyDshVersion('0.3.0-rc.1+local').supported, true)
   assert.equal(classifyDshVersion('0.3.0-rc.1+local').verified, true)
+  assert.equal(classifyDshVersion('0.3.0-rc.4').verified, true, '0.3.0-rc.4 已在本机真机核对（0.8.0 的 ⋯ 菜单开关），必须列入清单')
   assert.equal(classifyDshVersion('0.3.0-alpha.2').supported, true)
   assert.equal(classifyDshVersion('0.3.0-alpha.2').verified, false, 'same line but not individually verified')
   assert.equal(classifyDshVersion('0.3.0-rc.2').supported, true)
@@ -31,6 +32,8 @@ test('keeps the Host half inert outside the audited release line', () => {
   assert.equal(warnings, 2, 'same line but unlisted: warn but still run')
   applyForVersion({ logger: { warn() { warnings += 1 } } }, '0.3.0-rc.1')
   assert.equal(warnings, 2, 'the verified version is silent')
+  applyForVersion({ logger: { warn() { warnings += 1 } } }, '0.3.0-rc.4')
+  assert.equal(warnings, 2, '0.3.0-rc.4 已真机核对，不应警告')
 })
 
 test('exports an inert Host half for the client-only feature', () => {

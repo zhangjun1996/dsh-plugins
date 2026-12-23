@@ -18,7 +18,7 @@ export const DSH_RELEASE_FLOOR = { channel: 'alpha', sequence: 1 }
 /** prerelease channel 的先后顺序；下标即优先级。 */
 const PRERELEASE_CHANNELS = ['alpha', 'beta', 'rc']
 /** 逐版本核对过的版本；四处同源由 `test/manifest.test.js` 与 `test/host.test.js` 守卫。 */
-export const VERIFIED_DSH_VERSIONS = ['0.3.0-rc.1']
+export const VERIFIED_DSH_VERSIONS = ['0.3.0-rc.1', '0.3.0-rc.4']
 
 /**
  * 判定 DSH 版本是否落在已核对契约的兼容线内。
