@@ -2,6 +2,24 @@
 
 本文件记录本项目的所有重要变更。
 
+## [0.8.0] - 2026-12-23
+
+### 新增
+
+- **会话顶栏的「自动加载历史」勾选框**：注册在 `conversation.session.header.utilities`（标题行右侧工具区，More 启动器左边）的官方 `Checkbox`，`order: 100`（排在 DSH 自带的会话面板 −10 / 直播 −7 / 日程 −5 之后）。读长会话时想临时停下来就在阅读处点掉，不用去设置页。
+- 它与设置 → 通用那行是**同一个偏好 face**（同一个 store 的 `getEnabled`/`subscribeEnabled`/`setEnabled`，两处 `inject()` 返回同一组函数引用），所以任一处切换另一处立即跟着变，且不需要刷新页面。关掉只是不再**发起**新的补齐，已经在飞的那一批照常落地；再打开立刻接着跑（并把停滞预算归零）。
+
+### 变更
+
+- 样式表标签改名 `dsh-auto-load-history/AutoLoadHistoryRow.css` → `dsh-auto-load-history/preference.css`（一张表现在服务两个落点），并新增唯一一条顶栏规则 `.dshalh_header{white-space:nowrap;flex:none}`（防窄窗口里文字换行）；控件样式仍全部由官方原语自带。
+- `package.json#description` 补上顶栏这个入口（npm 卡片与设置 → 插件的文案随之更新，需发版才生效）。
+- 契约新增两行：`conversation.session.header.utilities` 的声明/渲染点与内置 order；`Checkbox` 的 props。`0.3.0-rc.4` 上的复核是**源码级**，未列入逐版本验证清单（真机渲染待用户在 `0.8.0` 上跑通后补）。
+
+### 验证
+
+- 单测 42/42（新增两条：顶栏控件必须是官方 `Checkbox` 且落在 utilities 而非 titleCluster 内的 actions、order ≥ 100；顶栏与设置行必须共享同一组偏好函数引用）。
+- **未覆盖**：`0.3.0-rc.4` 上的浏览器渲染与点击行为实测（本机 profile 装的是 registry 的 `0.7.0`，换到本版本需要重启 `dsh web`）。
+
 ## [0.7.0] - 2026-12-15
 
 ### 变更

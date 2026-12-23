@@ -4,8 +4,9 @@
 // `hasMore` through the top "Load earlier" button or a turn-rail jump, so a long
 // Session opens with just the tail of the conversation and the reader has to page
 // backwards by hand to reach anything older. This plugin automates that paging
-// through the public client Session face and adds one Settings → General switch
-// that turns the behavior off.
+// through the public client Session face and exposes the preference in two places:
+// a checkbox in the Session header (the reader's own chrome, one click away while
+// reading) and the Settings → General row — both bound to one stored preference.
 //
 // Which Session is being viewed is a view-owned fact: the client Controller
 // stopped publishing a `current` selection in its list snapshot (0.1.6-alpha.2),
@@ -22,7 +23,7 @@ window.__ModuleLoader__.load({
     // The switch is the shell's own control (`<button role="switch" aria-checked>`:
     // 36x20 track, brand colour when on), so the row looks native without owning any
     // control styling — the same reason every shipped General row uses a primitive.
-    const { Switch } = require('@deepseek-ai/dsh-client-ui-primitives')
+    const { Checkbox, Switch } = require('@deepseek-ai/dsh-client-ui-primitives')
 
     // ------------------------------------------------------------------ identity
     const PLUGIN_ID = 'dsh-auto-load-history'
@@ -39,6 +40,29 @@ window.__ModuleLoader__.load({
     // a plugin row never splits the shipped list, it follows it.
     const ROW_ORDER = 110
     /**
+     * Header seat the visible control lives in: `conversation.session.header.utilities`
+     * (list / session), declared by `dsh-client-ui-conversation` and rendered in the
+     * header's trailing cluster — the one beside the More launcher, where DSH already
+     * seats the session panel (-10), live share (-7) and the schedule catalog (-5),
+     * and where third-party plugins sit too (`dsh-session-find` = 60). Plugin
+     * contributions start at 100 (root AGENTS.md), so this control follows every
+     * shipped occupant.
+     *
+     * The sibling `conversation.session.header.actions` slot is not the right seat for
+     * a control: it renders inside `.titleCluster`, the breadcrumb's own box (`flex: 1`
+     * with `overflow: clip` and a mask fade on its trailing edge), so an occupant there
+     * competes with the Session title for width and can be clipped or faded — which is
+     * why DSH seats only the title-adjacent agent-preset chip there, and this plugin
+     * only its invisible driver. `conversation.session.header.corner` is a single slot
+     * (one occupant, reserved for window chrome). Both clusters stay hidden while the
+     * Session is blank (`hideChrome`), which costs nothing: a blank Session has no
+     * history to page.
+     */
+    const HEADER_SLOT = 'conversation.session.header.utilities'
+    /** Header entry id inside that list slot; list slots require an `id`. */
+    const HEADER_ID = `${PLUGIN_ID}/toggle`
+    const HEADER_ORDER = 100
+    /**
      * Session-scoped list slot this plugin occupies to learn which Session the
      * Conversation is showing. It is declared by `dsh-client-ui-conversation` and
      * renders for every view (Chat, Trajectory), in the resident Session header.
@@ -46,7 +70,7 @@ window.__ModuleLoader__.load({
     const DRIVER_SLOT = 'conversation.session.header.actions'
     /** Invisible driver entry inside that list slot; renders nothing. */
     const DRIVER_ID = `${PLUGIN_ID}/driver`
-    const STYLE_TAG_ID = `${PLUGIN_ID}/AutoLoadHistoryRow.css`
+    const STYLE_TAG_ID = `${PLUGIN_ID}/preference.css`
     /** Scrollport marker owned by the Conversation shell (`[data-conversation-scroll]`). */
     const SCROLL_SELECTOR = '[data-conversation-scroll]'
     /** Distance from the flow bottom still treated as "reading at the bottom". */
@@ -96,27 +120,37 @@ window.__ModuleLoader__.load({
     const LOCALE_ZH = {
       'row.title': '会话历史',
       'row.description': '打开会话时自动加载全部历史，顶部「加载更早」不再常驻。',
-      'row.switch': '自动加载会话历史'
+      'row.switch': '自动加载会话历史',
+      'header.label': '自动加载历史',
+      'header.on': '打开会话时自动加载全部历史（点击关闭）',
+      'header.off': '已关闭：不自动加载更早的历史（点击开启）'
     }
     const LOCALE_EN = {
       'row.title': 'Session history',
       'row.description': 'Load the whole history when a session opens, so “Load earlier” does not stay at the top.',
-      'row.switch': 'Load session history automatically'
+      'row.switch': 'Load session history automatically',
+      'header.label': 'Auto-load history',
+      'header.on': 'Load the whole history when a session opens (click to turn off)',
+      'header.off': 'Off: earlier history is not loaded automatically (click to turn on)'
     }
 
     // Mirrors the shipped General preference row chrome (`row`/`rowText`/`title`/
     // `desc`) so the contribution is visually native; only the class prefix and the
-    // stylesheet tag are ours. The control itself is the shipped `Switch`, so this
-    // sheet carries no control styling at all.
+    // stylesheet tag are ours. Both controls are shipped primitives — the settings
+    // row uses `Switch`, the header uses `Checkbox` — so this sheet carries no
+    // control styling at all; the one header rule only stops the label from wrapping
+    // inside the header's flex cluster.
     const CSS_TEXT = '.dshalh_row{border-bottom:.5px solid var(--dsw-alias-border-l2);align-items:center;gap:8px;padding:16px 0;display:flex}'
       + '.dshalh_rowText{flex-direction:column;flex:1;gap:4px;min-width:0;padding-right:48px;display:flex}'
       + '.dshalh_title{color:var(--dsw-alias-label-primary);font-size:14px;font-weight:400;line-height:22px}'
       + '.dshalh_desc{color:var(--dsw-alias-label-tertiary);font-size:12px;font-weight:400;line-height:18px}'
+      + '.dshalh_header{white-space:nowrap;flex:none}'
     const CSS_CLASS = {
       row: 'dshalh_row',
       rowText: 'dshalh_rowText',
       title: 'dshalh_title',
-      desc: 'dshalh_desc'
+      desc: 'dshalh_desc',
+      header: 'dshalh_header'
     }
 
     // ------------------------------------------------------------- pure decisions
@@ -919,6 +953,26 @@ window.__ModuleLoader__.load({
       return { start, attach, detach, drive, dispose }
     }
 
+    // -------------------------------------------------------------- header control
+
+    /**
+     * Render the header checkbox for the same preference.
+     * @param props - composed slot props: preference face, writer, and locale seat.
+     * @returns the checkbox element.
+     */
+    function AutoLoadHeaderToggle({ getEnabled, subscribeEnabled, setEnabled, t }) {
+      const enabled = React.useSyncExternalStore(subscribeEnabled, getEnabled, getEnabled)
+      return React.createElement(Checkbox, {
+        checked: enabled,
+        label: t('header.label'),
+        title: enabled ? t('header.on') : t('header.off'),
+        className: CSS_CLASS.header,
+        onChange: (next) => {
+          setEnabled(next)
+        }
+      })
+    }
+
     // ------------------------------------------------------------------ settings row
 
     /**
@@ -1039,6 +1093,17 @@ window.__ModuleLoader__.load({
           detach: loader.detach
         })
       }, AutoLoadDriver))
+      slots.inject(HEADER_SLOT, () => slots.register({
+        name: HEADER_SLOT,
+        id: HEADER_ID,
+        order: HEADER_ORDER,
+        locale: LOCALE_NS,
+        inject: () => ({
+          getEnabled: preference.get,
+          subscribeEnabled: preference.subscribe,
+          setEnabled: preference.set
+        })
+      }, AutoLoadHeaderToggle))
       slots.inject('settings.general.item', () => slots.register({
         name: 'settings.general.item',
         id: ROW_ID,
@@ -1063,6 +1128,9 @@ window.__ModuleLoader__.load({
       DEFAULT_ENABLED,
       DRIVER_ID,
       DRIVER_SLOT,
+      HEADER_ID,
+      HEADER_ORDER,
+      HEADER_SLOT,
       MAX_BINDING_RETRIES,
       MAX_STALLED_PAGES,
       PAGE_DELAY_MS,

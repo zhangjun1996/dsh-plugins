@@ -12,8 +12,8 @@ npm publish --dry-run      # 跑 prepublishOnly 并构造包，不上传
 ## 打 tag
 
 ```bash
-git tag dsh-auto-load-history-v0.5.0
-git push origin dsh-auto-load-history-v0.5.0
+git tag dsh-auto-load-history-v0.8.0
+git push origin dsh-auto-load-history-v0.8.0
 ```
 
 ## 安装路线
@@ -26,7 +26,7 @@ git push origin dsh-auto-load-history-v0.5.0
 release_root="$(mktemp -d /tmp/dsh-auto-load-history-release.XXXXXX)"
 mkdir -p "$release_root/artifacts"
 npm pack --ignore-scripts --pack-destination "$release_root/artifacts"
-tarball="$release_root/artifacts/dsh-auto-load-history-0.5.0.tgz"   # 换成本次发布的版本
+tarball="$release_root/artifacts/dsh-auto-load-history-0.8.0.tgz"   # 换成本次发布的版本
 DSH_HOME="$release_root/dsh-home" \
   dsh plugin --profile web add "$tarball" --config.minimumReleaseAge=0
 DSH_HOME="$release_root/dsh-home" dsh web --dump-config
@@ -35,7 +35,7 @@ DSH_HOME="$release_root/dsh-home" dsh plugin --profile web remove dsh-auto-load-
 
 ## 发布后抽查
 
-打开一个历史很长的会话，确认：顶部「加载更早」消失（整段历史已取回）；设置 → 通用**末尾**（DSH 自带项之后）出现「会话历史」开关，关掉后新开会话不再自动补齐；会话打开后立刻向上滚动时分页暂停、停手约 1 秒自动继续、滚回底部立即继续；刷新页面后偏好保持。
+打开一个历史很长的会话，确认：顶部「加载更早」消失（整段历史已取回）；会话顶栏右侧出现「自动加载历史」勾选框、设置 → 通用**末尾**（DSH 自带项之后）出现「会话历史」开关，两处任一关掉后都不再自动补齐（顶栏切换对**当前**会话立即生效）、再勾上即继续；会话打开后立刻向上滚动时分页暂停、停手约 1 秒自动继续、滚回底部立即继续；刷新页面后偏好保持。
 
 更细的契约与验证清单见 `AGENTS.md`。
 

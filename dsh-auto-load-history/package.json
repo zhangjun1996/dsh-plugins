@@ -1,6 +1,6 @@
 {
   "name": "dsh-auto-load-history",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zhaoliang233/dsh-plugins.git",
@@ -8,7 +8,7 @@
   },
   "homepage": "https://github.com/zhaoliang233/dsh-plugins/tree/main/dsh-auto-load-history#readme",
   "bugs": "https://github.com/zhaoliang233/dsh-plugins/issues",
-  "description": "打开会话时自动分页补齐整段历史，顶部「加载更早」不再常驻（设置 → 通用末尾的开关可关闭）。",
+  "description": "打开会话时自动分页补齐整段历史，顶部「加载更早」不再常驻（会话顶栏或设置 → 通用末尾的开关可关闭）。",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

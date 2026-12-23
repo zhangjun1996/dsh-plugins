@@ -14,6 +14,9 @@ globalThis.window = {
 await import('../client.js')
 
 const PRIMITIVES = {
+  Checkbox: function Checkbox() {
+    return null
+  },
   Switch: function Switch() {
     return null
   }
@@ -49,6 +52,9 @@ const {
   BATCH_EVENTS,
   DRIVER_ID,
   DRIVER_SLOT,
+  HEADER_ID,
+  HEADER_ORDER,
+  HEADER_SLOT,
   MAX_BINDING_RETRIES,
   SCROLL_SELECTOR,
   STORAGE_KEY,
@@ -1053,6 +1059,7 @@ test('exports a client plugin that mounts the loader and the preference row', ()
   assert.equal(created[0].dataset.plugin, 'dsh-auto-load-history')
   assert.match(created[0].dataset.pluginCss, /^dsh-auto-load-history\//u)
   assert.match(created[0].textContent, /dshalh_row/u)
+  assert.match(created[0].textContent, /dshalh_header/u)
   assert.equal(dictionaryCalls.length, 1)
   assert.equal(dictionaryCalls[0].ns, 'dsh-auto-load-history')
   assert.equal(typeof dictionaryCalls[0].dicts.zh['row.title'], 'string')
@@ -1063,11 +1070,21 @@ test('exports a client plugin that mounts the loader and the preference row', ()
     'dsh-auto-load-history: history loader',
     'dsh-auto-load-history: preference sync'
   ])
-  assert.deepEqual(injectedSlots, [DRIVER_SLOT, 'settings.general.item'])
-  assert.equal(registrations.length, 2)
+  assert.deepEqual(injectedSlots, [DRIVER_SLOT, HEADER_SLOT, 'settings.general.item'])
+  assert.equal(registrations.length, 3)
   const driver = registrations.find((registration) => registration.options.name === DRIVER_SLOT)
   assert.equal(driver.options.id, DRIVER_ID)
   assert.equal(driver.options.order, 0)
+  const header = registrations.find((registration) => registration.options.name === HEADER_SLOT)
+  assert.equal(header.options.id, HEADER_ID)
+  // List slots require an id; a plugin contribution must not interleave with the
+  // shipped header occupants (session panel -10, liveshare -7, schedule -5).
+  assert.ok(header.options.order >= 100, `header order ${String(header.options.order)} is not after every shipped occupant`)
+  assert.equal(header.options.locale, 'dsh-auto-load-history')
+  const headerFace = header.options.inject()
+  assert.equal(headerFace.getEnabled(), true)
+  assert.equal(typeof headerFace.subscribeEnabled, 'function')
+  assert.equal(typeof headerFace.setEnabled, 'function')
   const row = registrations.find((registration) => registration.options.name === 'settings.general.item')
   assert.equal(row.options.id, 'dsh-auto-load-history')
   assert.equal(row.options.order, 110)
@@ -1125,5 +1142,60 @@ test('renders the preference row as a shipped switch after every shipped row', (
   assert.equal(offRow.children[1].props.checked, false)
   offRow.children[1].props.onChange(true)
   assert.deepEqual(writes, [false, true])
+  for (const disposer of disposers) disposer()
+})
+
+test('the header toggle is a shipped checkbox in the utilities cluster, not the actions cluster', () => {
+  const { registrations, disposers } = mountBundle()
+  // `.titleCluster` is the breadcrumb's box: `flex: 1`, `overflow: clip`, and a mask
+  // fade at its trailing edge, so a control seated in the actions slot competes with
+  // the Session title for width and can be clipped. The utilities cluster beside the
+  // More launcher is where DSH seats the other Session tools.
+  assert.equal(HEADER_SLOT, 'conversation.session.header.utilities')
+  const inActions = registrations.filter(
+    (registration) => registration.options.name === DRIVER_SLOT && registration.component !== undefined
+  )
+  assert.equal(inActions.length, 1, 'only the invisible driver may sit in the actions slot')
+  const header = registrations.find((registration) => registration.options.name === HEADER_SLOT)
+  assert.ok(header, 'no occupant registered in the header utilities slot')
+  const writes = []
+  const element = header.component({
+    getEnabled: () => true,
+    subscribeEnabled: () => () => {},
+    setEnabled: (next) => writes.push(next),
+    t: (key) => key
+  })
+  // The control is the shipped primitive, not a hand-rolled button.
+  assert.equal(element.type, PRIMITIVES.Checkbox)
+  assert.equal(element.props.checked, true)
+  assert.equal(element.props.label, 'header.label')
+  assert.equal(element.props.title, 'header.on')
+  element.props.onChange(false)
+  assert.deepEqual(writes, [false])
+  const offElement = header.component({
+    getEnabled: () => false,
+    subscribeEnabled: () => () => {},
+    setEnabled: (next) => writes.push(next),
+    t: (key) => key
+  })
+  assert.equal(offElement.props.checked, false)
+  assert.equal(offElement.props.title, 'header.off')
+  offElement.props.onChange(true)
+  assert.deepEqual(writes, [false, true])
+  for (const disposer of disposers) disposer()
+})
+
+test('the header checkbox and the settings row drive one preference', () => {
+  const { registrations, disposers } = mountBundle()
+  const header = registrations.find((registration) => registration.options.name === HEADER_SLOT).options.inject()
+  const row = registrations.find((registration) => registration.options.name === 'settings.general.item').options.inject()
+  // Same face: the header toggle is not a per-view copy of the preference.
+  assert.equal(header.getEnabled, row.getEnabled)
+  assert.equal(header.subscribeEnabled, row.subscribeEnabled)
+  assert.equal(header.setEnabled, row.setEnabled)
+  header.setEnabled(false)
+  assert.equal(row.getEnabled(), false)
+  row.setEnabled(true)
+  assert.equal(header.getEnabled(), true)
   for (const disposer of disposers) disposer()
 })
